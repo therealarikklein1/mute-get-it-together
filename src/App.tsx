@@ -195,7 +195,7 @@ export default function App() {
               </div>
               <div className="sep" />
               <div className="col">
-                <div className="stime">{fmtTime(timeMs)}</div>
+                <div className="stime">{fmtTime(timeMs).replace(/s$/, '')}<span>s</span></div>
                 <div className="cap">TIME</div>
               </div>
             </div>

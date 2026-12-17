@@ -149,11 +149,13 @@ input:focus-visible { border-color: var(--lime); }
 .callout.fire { box-shadow: 0 0 0 3px rgba(180,239,46,.35), 0 0 24px rgba(180,239,46,.55), 0 4px 18px rgba(0,0,0,.25); }
 
 /* horizontal score card: 89% | 30.88s */
-.scoreCard { width: auto; max-width: calc(100% - 100px); display: flex; align-items: center; justify-content: center; gap: 16px; padding: 12px 24px 11px; box-sizing: border-box; }
+.scoreCard { width: fit-content; max-width: calc(100% - 96px); display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 16px 9px; box-sizing: border-box; }
 .scoreCard .col { display: flex; flex-direction: column; align-items: center; }
-.scoreCard .pct { font-size: clamp(44px, 13vw, 56px); line-height: 1; margin: 0; }
-.scoreCard .stime { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(30px, 9vw, 38px); line-height: 1; letter-spacing: .02em; color: #fff; }
+.scoreCard .pct { font-size: clamp(36px, 11vw, 48px); line-height: 1; margin: 0; }
+.scoreCard .stime span { font-size: .5em; margin-left: .06em; color: rgba(255,255,255,.75); }
+.scoreCard .stime { margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(36px, 11vw, 48px); line-height: 1; letter-spacing: .02em; color: #fff; }
 .scoreCard .cap { margin-top: 5px; font: 700 9px Inter, sans-serif; letter-spacing: .26em; padding-left: .26em; color: rgba(255,255,255,.55); }
-.scoreCard .sep { width: 1px; height: 46px; background: rgba(255,255,255,.3); }
+.scoreCard .sep { flex: none; width: 1px; height: 44px; background: rgba(255,255,255,.3); }
+.scoreCard .col { flex: none; }
 /* ordinary-drop callouts: white pill like PERFECT's lime one */
 .callout.clean, .callout.close, .callout.off, .callout.bad { padding: 5px 14px 4px; border-radius: 999px; background: #fff; color: #0b0b0b; text-shadow: none; font-size: 20px; box-shadow: 0 4px 18px rgba(0,0,0,.22); }
