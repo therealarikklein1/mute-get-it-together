@@ -136,15 +136,20 @@ export default function App() {
     <>
       <div className="stage" ref={mount} onPointerDown={(e) => { if (phase === 'intro' || phase === 'play') tap(e); }} />
       <div className="overlay">
-        <div className={`title ${showTitle ? '' : 'hidden'}`}>
-          <div className="brand">MUTE</div>
-          <div className="tag">GET IT TOGETHER.</div>
-          <div className="rule" />
-        </div>
+        {showTitle && (
+          <div className="titleCard">
+            <div className="brand">MUTE</div>
+            <div className="lbl">GET IT TOGETHER</div>
+          </div>
+        )}
         {phase === 'intro' && (
-          <div className="introFoot">
-            <div className="tap">TAP TO PLAY</div>
-            <div className="offer">PLAY · GET 10% OFF</div>
+          <div className="introCard" onPointerDown={stop}>
+            <div className="how"><b>Tap</b> to drop each slice. Stack the perfect bottle.</div>
+            <button className="btn lime play" onClick={() => tap()}>
+              PLAY
+              <svg viewBox="0 0 24 24" fill="#0b0b0b" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+            </button>
+            <div className="perk">FINISH IT · UNLOCK <b>10% OFF</b></div>
           </div>
         )}
         {(phase === 'play' || phase === 'final') && <div className="timer">{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
