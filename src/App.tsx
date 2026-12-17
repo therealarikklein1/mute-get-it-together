@@ -290,17 +290,21 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
   el.className = `callout t-${e.tier}`;
   el.textContent = e.text;
   el.dataset.busy = '1';
-  // small label that pops up just above the slice that just landed and rises quickly while fading
+  // pops up just above the slice that just landed, then rises past the spot where the next
+  // slice hovers and fades out there
   const w = el.offsetWidth, h = el.offsetHeight, W = host.clientWidth;
   const cx = (e.x + e.xl) / 2;
+  const top0 = e.yt - h - 8;
   el.style.left = `${Math.min(W - 6 - w, Math.max(6, cx - w / 2))}px`;
-  el.style.top = `${e.yt - h - 10}px`;
+  el.style.top = `${top0}px`;
+  const rise = Math.max(50, top0 - (e.yh - h));
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = fire ? 750 : big ? 650 : 560;
+  const dur = fire ? 900 : big ? 820 : 760;
   const a = el.animate([
     { transform: 'translateY(8px) scale(.7)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' },
-    { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.4,0,.6,1)' },
-    { transform: 'translateY(-34px) scale(.95)', opacity: 0 },
+    { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.3,0,.3,1)' },
+    { transform: `translateY(${-rise * 0.85}px) scale(1)`, opacity: 1, offset: 0.75, easing: 'ease-in' },
+    { transform: `translateY(${-rise}px) scale(.96)`, opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }

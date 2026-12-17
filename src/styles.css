@@ -143,7 +143,7 @@ input:focus-visible { border-color: var(--lime); }
 
 /* per-drop callouts: beside the landed slice; no blur / filters (cheap on phones), transform + opacity only */
 .callouts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
-.callout { position: absolute; width: max-content; left: 0; top: 0; opacity: 0; will-change: transform, opacity; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 12px; line-height: 1; letter-spacing: .08em; text-indent: .08em; padding: 4px 8px 3px; border-radius: 999px; background: #fff; color: #0b0b0b; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+.callout { position: absolute; width: max-content; left: 0; top: 0; opacity: 0; will-change: transform, opacity; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 17px; line-height: 1; letter-spacing: .08em; text-indent: .08em; padding: 6px 12px 5px; border-radius: 999px; background: #fff; color: #0b0b0b; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
 .callout.t-perfect, .callout.t-fire { background: var(--lime); }
 .callout.t-fire { box-shadow: 0 0 0 2px rgba(180,239,46,.35), 0 0 14px rgba(180,239,46,.5), 0 3px 10px rgba(0,0,0,.2); }
 /* horizontal score card: 89% | 30.88s */

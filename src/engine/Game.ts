@@ -56,7 +56,7 @@ export interface GameEvents {
   onLand?(e: LandEvent): void;
 }
 
-export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; /** right edge of the slice */ x: number; /** left edge */ xl: number; y: number; /** top of the slice */ yt: number }
+export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; /** right edge of the slice */ x: number; /** left edge */ xl: number; y: number; /** top of the slice */ yt: number; /** above the next slice's hover spot */ yh: number }
 
 function landCallout(d: number, streak: number): { text: string; tier: LandEvent['tier'] } {
   if (streak >= 7) return { text: `GETTING IT TOGETHER ×${streak}`, tier: 'fire' };
@@ -358,7 +358,10 @@ export class Game {
       const xl = (pl.x + 1) / 2 * W;
       const c = landCallout(Math.abs(a.x), this.streak);
       const pt = this.root.localToWorld(this.tmpV.set(a.x, a.def.y1, 0)).project(this.camera);
-      this.events.onLand({ ...c, streak: this.streak, x: xr, y, xl, yt: (1 - pt.y) / 2 * H });
+      const yt = (1 - pt.y) / 2 * H;
+      // above where the next slice will hover
+      const ph = this.root.localToWorld(this.tmpV.set(a.x, a.def.y1 + HOVER + (a.def.y1 - a.def.y0) + 0.12, 0)).project(this.camera);
+      this.events.onLand({ ...c, streak: this.streak, x: xr, y, xl, yt, yh: (1 - ph.y) / 2 * H });
     }
     if (navigator.vibrate) navigator.vibrate(a.def.isCap ? [18, 40, 12] : perfect ? [8, 24, 8] : 10);
     this.shake = a.def.isCap ? 1.4 : 1;
