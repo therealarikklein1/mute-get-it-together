@@ -140,17 +140,15 @@ export default function App() {
         {showTitle && (
           <div className="titleCard">
             <img className="logo" src={logoUrl} alt="mute." />
-            <div className="lbl">GET IT TOGETHER</div>
+            <div className="lbl">FINISH IT · UNLOCK 10% OFF</div>
           </div>
         )}
         {phase === 'intro' && (
           <div className="introCard" onPointerDown={stop}>
-            <div className="how"><b>Tap</b> to drop each slice. Stack the perfect bottle.</div>
             <button className="btn lime play" onClick={() => tap()}>
               PLAY
               <svg viewBox="0 0 24 24" fill="#0b0b0b" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
             </button>
-            <div className="perk">FINISH IT · UNLOCK <b>10% OFF</b></div>
           </div>
         )}
         {(phase === 'play' || phase === 'final') && <div className="timer">{fmtTime(phase === 'final' ? timeMs : clock)}</div>}

@@ -61,7 +61,7 @@ export class AudioEngine {
         src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06; // skip MP3 encoder padding
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 1.2);
+        g.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 1.2);
         src.connect(g).connect(this.master);
         src.start(0, 0.06);
       }).catch(() => { /* no ambience */ });
@@ -70,10 +70,14 @@ export class AudioEngine {
     const s = ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 1.5);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 1.5);
     s.connect(hp).connect(lp).connect(g).connect(this.master);
     s.start();
   }
+
+  private musicBuf: AudioBuffer | null = null;
+  private musicSrc: { src: AudioBufferSourceNode; g: GainNode } | null = null;
+  private wantMusic = true;
 
   private startMusic() {
     // THE FLAKERS — "I Got Your Back, Bro." mixed as if playing from a speaker in the next room:
@@ -83,16 +87,38 @@ export class AudioEngine {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     ctx.decodeAudioData(bytes.buffer).then((buf) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buf; src.loop = true;
-      src.loopStart = 0.05; src.loopEnd = buf.duration - 0.05;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.68, ctx.currentTime + 2.0);
-      src.connect(g).connect(this.musicGain);
-      src.start(0, 0.05);
+      this.musicBuf = buf;
       this.musicAvailable = true;
+      if (this.wantMusic) this.playMusic();
     }).catch(() => { this.musicAvailable = false; });
+  }
+
+  /** Start the track from the top (fades in). */
+  playMusic() {
+    this.wantMusic = true;
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBuf || this.musicSrc) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.musicBuf; src.loop = true;
+    src.loopStart = 0.05; src.loopEnd = this.musicBuf.duration - 0.05;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.68, ctx.currentTime + 1.5);
+    src.connect(g).connect(this.musicGain);
+    src.start(0, 0.05);
+    this.musicSrc = { src, g };
+  }
+
+  /** Fade the track out and stop it (home screen). */
+  stopMusic() {
+    this.wantMusic = false;
+    const ctx = this.ctx, m = this.musicSrc;
+    if (!ctx || !m) return;
+    this.musicSrc = null;
+    m.g.gain.cancelScheduledValues(ctx.currentTime);
+    m.g.gain.setValueAtTime(m.g.gain.value, ctx.currentTime);
+    m.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+    m.src.stop(ctx.currentTime + 0.55);
   }
 
   setEnabled(on: boolean) {

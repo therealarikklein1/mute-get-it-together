@@ -237,6 +237,7 @@ export class Game {
     this.audio.unlock();
     this.plate?.play();
     if (this.phase === 'intro') {
+      this.audio.playMusic();
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.setPhase('play');
       // the showcase bottle steps aside; the round starts from the base dropping in, as before
@@ -254,6 +255,7 @@ export class Game {
 
   /** Abandon the round and go back to the title screen (empty ledge, Play card). */
   toHome() {
+    this.audio.stopMusic();
     this.stopRecording(false);
     this.reset();
     this.buildShowcase();
