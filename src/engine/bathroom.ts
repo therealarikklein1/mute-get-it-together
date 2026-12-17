@@ -246,14 +246,14 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     // soft contact shadow under the stack's base
     const cc = canvas(128, 128);
     const gr = cc.ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.6)'); gr.addColorStop(0.62, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     cc.ctx.fillStyle = gr; cc.ctx.fillRect(0, 0, 128, 128);
-    const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: toTex(cc.c), transparent: true, depthWrite: false }));
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.085), new THREE.MeshBasicMaterial({ map: toTex(cc.c), transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2; contact.position.set(0.004, 0.0008, -0.004);
     scene.add(contact);
     contactObj = contact;
     // invisible catchers: they only show the bottle's shadow on the real ledge and wall
-    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#2a1a08'), opacity: 0.55 });
+    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#1c1206'), opacity: 0.62 });
     const top = new THREE.Mesh(new THREE.PlaneGeometry(1.2, LF - WZ), shadowMat);
     top.rotation.x = -Math.PI / 2; top.position.set(0, 0.0005, (LF + WZ) / 2); top.receiveShadow = true;
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), shadowMat);

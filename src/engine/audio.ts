@@ -88,7 +88,7 @@ export class AudioEngine {
       src.loopStart = 0.05; src.loopEnd = buf.duration - 0.05;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.42, ctx.currentTime + 2.0);
+      g.gain.exponentialRampToValueAtTime(0.68, ctx.currentTime + 2.0);
       src.connect(g).connect(this.musicGain);
       src.start(0, 0.05);
       this.musicAvailable = true;

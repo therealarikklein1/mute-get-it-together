@@ -116,3 +116,4 @@ input:focus-visible { border-color: var(--lime); }
 .replay svg { width: 24px; height: 24px; }
 .scoreCard .stime { margin-top: 8px; font: 700 11px Inter, sans-serif; letter-spacing: .22em; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
 .scoreCard { width: min(250px, calc(100% - 120px)); }
+.scoreCard .pct span { font-size: 1em; vertical-align: baseline; margin-left: .02em; }

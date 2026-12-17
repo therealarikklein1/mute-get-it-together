@@ -134,8 +134,7 @@ export class Game {
       this.root.rotation.y = -INTRO_CAM.yaw;
       this.dofOn = false;
       this.audio.ambienceUrl = showerUrl;
-      this.mirror.scale.y = -1;
-      this.root.add(this.mirror);
+      this.root.add(makeWetReflection());
     } catch (e) {
       console.warn('[MUTE] shower video unavailable, using the 3D shower', e);
       this.plate = null;
@@ -429,12 +428,8 @@ export class Game {
   }
 
   /** Render through the depth-of-field / film pass (or straight, on weak GPUs). */
-  private addReflection(m: THREE.Mesh) {
-    if (!this.plate) return;
-    const r = new THREE.Mesh(m.geometry, this.reflMat);
-    r.position.copy(m.position);
-    this.mirror.add(r);
-  }
+  /** Reflections are a single soft streak now (see makeWetReflection); slices add none. */
+  private addReflection(_m: THREE.Mesh) { /* intentionally empty */ }
 
   draw(cam: THREE.PerspectiveCamera) {
     if (this.plate) {
@@ -583,5 +578,26 @@ function makeReflectionMaterial() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy;')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - smoothstep(0.0, 0.045, -vWy);');
   };
+  return m;
+}
+
+/** Wet-tile reflection of a dark bottle: a soft dark streak on the ledge, running toward the lens and fading. */
+function makeWetReflection() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const x = c.getContext('2d')!;
+  const img = x.createImageData(128, 256);
+  for (let j = 0; j < 256; j++) for (let i = 0; i < 128; i++) {
+    const u = (i / 127) * 2 - 1, v = j / 255; // v: 0 at the base, 1 toward the camera
+    const across = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.2)), 0.8);
+    const along = Math.pow(1 - v, 1.6) * Math.min(1, v * 12 + 0.25);
+    const a = across * along * 0.55;
+    const k = (j * 128 + i) * 4;
+    img.data[k] = 6; img.data[k + 1] = 5; img.data[k + 2] = 8; img.data[k + 3] = a * 255;
+  }
+  x.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, 1.6 - 0.2);
+  m.renderOrder = -1;
   return m;
 }
