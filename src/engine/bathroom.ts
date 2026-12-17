@@ -245,11 +245,12 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
   sun.position.copy(sunDir).multiplyScalar(3);
   sun.target.position.set(plate ? 0 : -0.05, plate ? 0.08 : 0.25, plate ? 0 : -0.1);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(plate ? 1024 : (hi ? 2048 : 1536), plate ? 1024 : (hi ? 2048 : 1536));
+  const sm = plate ? (hi ? 1024 : 512) : (hi ? 2048 : 1536);
+  sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera;
   const ext = plate ? 0.32 : 0.75;
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1.5; sc.far = 5;
-  sun.shadow.bias = plate ? -0.0006 : -0.0002; sun.shadow.normalBias = 0.0012; sun.shadow.radius = plate ? 9 : 4; sun.shadow.blurSamples = 20;
+  sun.shadow.bias = plate ? -0.0006 : -0.0002; sun.shadow.normalBias = 0.0012; sun.shadow.radius = plate ? (hi ? 9 : 4.5) : 4; sun.shadow.blurSamples = hi ? 20 : 10;
   scene.add(sun, sun.target);
   if (plate) {
     // room colour: warm yellow from the wall above/behind, cobalt bounce from the wet tiles below
@@ -411,7 +412,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
 
   }
   // shower water: GPU streaks that stop on whatever is below them and splash there
-  const NS = hi ? 1200 : 700;
+  const NS = hi ? 1200 : 520;
   const NPER = 3;
   const drops = new Float32Array(NS * 4);
   const lens = new Float32Array(NS * 2);

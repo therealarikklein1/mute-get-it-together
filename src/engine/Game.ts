@@ -90,7 +90,7 @@ export class Game {
   private running = false;
   private recorder: MediaRecorder | null = null;
   private recChunks: Blob[] = [];
-  private fpsAcc = { n: 0, t: 0, checked: false };
+  private fpsAcc = { n: 0, t: 0, checked: false, at: 0 };
   private ringGeo = new THREE.TorusGeometry(1, 0.012, 6, 96);
   dof: Dof;
   plate: Plates | null = null;
@@ -113,7 +113,7 @@ export class Game {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     this.quality = coarse || Math.min(window.innerWidth, window.innerHeight) < 700 ? 'low' : 'high';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality === 'high' ? 2 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality === 'high' ? 2 : 1.5));
     this.renderer.shadowMap.enabled = true;
     // variance shadows: wide, natural penumbra (sunlight through a window, not a hard cut-out)
     this.renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -188,17 +188,22 @@ export class Game {
     this.raf = requestAnimationFrame(this.loop);
   };
   private adaptQuality(dt: number) {
-    if (this.fpsAcc.checked || this.phase !== 'intro') return;
-    this.fpsAcc.n++; this.fpsAcc.t += dt;
-    if (this.fpsAcc.t > 2.5) {
-      const fps = this.fpsAcc.n / this.fpsAcc.t;
-      if (fps < 42) {
-        if (this.renderer.getPixelRatio() > 1.3) { this.renderer.setPixelRatio(Math.max(1.2, this.renderer.getPixelRatio() * 0.75)); this.resize(); }
+    // keep watching (home screen and play): if frames are slow, render fewer pixels, down to 1.2x
+    if (this.phase !== 'intro' && this.phase !== 'play') return;
+    const A = this.fpsAcc;
+    if (A.checked && performance.now() - A.at < 1500) return;
+    A.n++; A.t += dt;
+    if (A.t > 2) {
+      const fps = A.n / A.t;
+      A.n = 0; A.t = 0;
+      if (fps < 50) {
+        const pr = this.renderer.getPixelRatio();
+        if (pr > 1.25) { this.renderer.setPixelRatio(Math.max(1.2, pr * 0.8)); this.resize(); A.checked = true; A.at = performance.now(); }
         else this.dofOn = false;
       }
-      this.fpsAcc.checked = true;
     }
   }
+
 
   private setPhase(p: Phase) { this.phase = p; this.phaseT = 0; this.events.onPhase(p); }
 

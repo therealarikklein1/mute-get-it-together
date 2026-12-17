@@ -17,6 +17,7 @@ export default function App() {
   const mount = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
   const scoreRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const runId = useRef<Promise<string | null> | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -60,7 +61,13 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'play') return;
     let raf = 0;
-    const tick = () => { setClock(game.current?.elapsedMs ?? 0); raf = requestAnimationFrame(tick); };
+    // write the text directly (no React re-render every frame); only when the shown value changes
+    let last = '';
+    const tick = () => {
+      const t = fmtTime(game.current?.elapsedMs ?? 0);
+      if (t !== last && timerRef.current) { timerRef.current.textContent = t; last = t; }
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [phase]);
@@ -172,7 +179,7 @@ export default function App() {
             </button>
           </div>
         )}
-        {(phase === 'play' || phase === 'final') && <div className="timer">{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
+        {(phase === 'play' || phase === 'final') && <div className="timer" ref={timerRef}>{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
             <div className="scoreCard" ref={scoreRef}>
