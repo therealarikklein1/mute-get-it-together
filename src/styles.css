@@ -136,7 +136,7 @@ input:focus-visible { border-color: var(--lime); }
 .restart svg { width: 18px; height: 18px; }
 .restart:active { transform: rotate(-30deg) scale(.94); }
 
-.hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 24px); top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 56px); padding: 6px 12px; border-radius: 999px; background: rgba(12,12,12,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: rgba(255,255,255,.88); font: 700 10px Inter, sans-serif; letter-spacing: .1em; white-space: nowrap; pointer-events: none; animation: hintIn .4s .3s ease both; }
+.hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 24px); top: max(calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 56px), 24%); padding: 6px 12px; border-radius: 999px; background: rgba(12,12,12,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: rgba(255,255,255,.88); font: 700 10px Inter, sans-serif; letter-spacing: .1em; white-space: nowrap; pointer-events: none; animation: hintIn .4s .3s ease both; }
 .hint b { color: var(--lime); font-weight: 800; }
 .hint.gone { opacity: 0; transform: translateY(-4px); transition: opacity .35s ease, transform .35s ease; animation: none; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
