@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Game, Phase } from './engine/Game';
+import { Game, Phase, LandEvent } from './engine/Game';
 import { composeCard, canvasToBlob, shareFile, shareLink, copyText, platformDownloads } from './engine/share';
 import { api, ApiError, Row, fmtTime, store } from './engine/api';
 import logoUrl from './assets/mute-logo.png';
@@ -19,6 +19,7 @@ export default function App() {
   const game = useRef<Game | null>(null);
   const scoreRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<HTMLDivElement>(null);
+  const calloutsRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const runId = useRef<Promise<string | null> | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -52,6 +53,7 @@ export default function App() {
       onRoundStart: () => { runId.current = api.start().then((r) => r.run_id).catch(() => null); },
       onScore: (v, label) => setScore({ v, label }),
       onVideoReady: (blob, mime) => setVideo({ blob, mime }),
+      onLand: (e) => showCallout(calloutsRef.current, e),
     }, manual);
     game.current = g;
     (window as unknown as { __mute: Game }).__mute = g;
@@ -181,6 +183,7 @@ export default function App() {
           </div>
         )}
         {(phase === 'play' || phase === 'final') && <div className="timer" ref={timerRef}>{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
+        <div className="callouts" ref={calloutsRef} />
         {phase === 'play' && <div className="hint"><b>TAP</b> TO DROP · STACK THE PERFECT BOTTLE</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
@@ -263,6 +266,37 @@ export default function App() {
       <div className={`loading ${phase === 'loading' ? '' : 'hide'}`}><img className="mark" src={loaderUrl} alt="mute." /></div>
     </>
   );
+}
+
+/**
+ * Per-drop callout ("PERFECT", "ON FIRE ×3"...). Plain DOM, outside React, animated only with
+ * transform + opacity through the Web Animations API, so it runs on the compositor and never
+ * re-renders the UI or touches the WebGL frame.
+ */
+function showCallout(host: HTMLDivElement | null, e: LandEvent) {
+  if (!host) return;
+  const pool = host.children;
+  let el = Array.from(pool).find((c) => !(c as HTMLElement).dataset.busy) as HTMLDivElement | undefined;
+  if (!el) {
+    if (pool.length < 3) { el = document.createElement('div'); host.appendChild(el); }
+    else { el = pool[0] as HTMLDivElement; el.getAnimations().forEach((a) => a.cancel()); host.appendChild(el); }
+  }
+  el.className = `callout ${e.tier}`;
+  el.textContent = e.text;
+  el.dataset.busy = '1';
+  const w = el.offsetWidth, W = host.clientWidth;
+  const x = Math.min(W - w / 2 - 10, Math.max(w / 2 + 10, e.x));
+  el.style.left = `${x}px`;
+  el.style.top = `${Math.max(118, e.y)}px`;
+  const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
+  const dur = fire ? 950 : big ? 760 : 620;
+  const a = el.animate([
+    { transform: `translate(-50%, -100%) translateY(10px) scale(${big ? 0.6 : 0.85})`, opacity: 0 },
+    { transform: `translate(-50%, -100%) translateY(0) scale(${fire ? 1.12 : big ? 1.06 : 1})`, opacity: 1, offset: 0.18 },
+    { transform: 'translate(-50%, -100%) translateY(-6px) scale(1)', opacity: 1, offset: 0.7 },
+    { transform: 'translate(-50%, -100%) translateY(-22px) scale(0.98)', opacity: 0 },
+  ], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }
 
 function CountUp({ to }: { to: number }) {

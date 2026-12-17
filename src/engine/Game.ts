@@ -52,6 +52,21 @@ export interface GameEvents {
   onRoundStart?(): void;
   onScore(score: number, label: string): void;
   onVideoReady?(blob: Blob, mime: string): void;
+  /** A slice landed: callout text, tier and where on screen (CSS px) it happened. */
+  onLand?(e: LandEvent): void;
+}
+
+export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; x: number; y: number }
+
+function landCallout(d: number, streak: number): { text: string; tier: LandEvent['tier'] } {
+  if (streak >= 7) return { text: `GETTING IT TOGETHER ×${streak}`, tier: 'fire' };
+  if (streak >= 5) return { text: `FLAKE-FREE ×${streak}`, tier: 'fire' };
+  if (streak >= 3) return { text: `ON FIRE ×${streak}`, tier: 'fire' };
+  if (streak >= 1) return { text: 'PERFECT', tier: 'perfect' };
+  if (d <= 0.18) return { text: 'CLEAN', tier: 'clean' };
+  if (d <= 0.4) return { text: 'CLOSE', tier: 'close' };
+  if (d <= 0.75) return { text: 'OOPS', tier: 'off' };
+  return { text: 'BRO…', tier: 'bad' };
 }
 
 export class Game {
@@ -77,6 +92,8 @@ export class Game {
   private fromPose: Pose | null = null;
   private shake = 0;
   private squash = 0;
+  private streak = 0;
+  private tmpV = new THREE.Vector3();
   private flashes: { m: THREE.Mesh; t: number }[] = [];
   private nextSpawnIn = -1;
   private scoreShown = false;
@@ -229,7 +246,7 @@ export class Game {
     for (const p of this.placed) this.stack.remove(p.mesh);
     this.mirror.clear();
     if (this.active) this.root.remove(this.active.mesh);
-    this.placed = []; this.active = null; this.scoreShown = false; this.score = 0;
+    this.placed = []; this.active = null; this.scoreShown = false; this.score = 0; this.streak = 0;
     this.startT = -1; this.endT = -1; this.assembleT = -1;
     const base = this.kit.makeMesh(this.kit.slices[0]);
     base.position.set(0, 0, 0);
@@ -328,7 +345,16 @@ export class Game {
     const acc = clamp(1 - Math.max(0, Math.abs(a.x) - 0.02) / 1.2, 0, 1);
     const progress = (this.placed.length - 1) / (this.kit.slices.length - 1);
     const perfect = Math.abs(a.x) <= PERFECT;
-    if (a.def.isCap) this.audio.capLand(acc); else this.audio.impact(progress, perfect ? 1 : acc);
+    this.streak = perfect ? this.streak + 1 : 0;
+    if (a.def.isCap) this.audio.capLand(acc); else this.audio.impact(progress, perfect ? 1 : acc, this.streak);
+    if (this.events.onLand) {
+      // screen position of the top of the slice that just landed
+      const v = this.tmpV.set(a.x, a.def.y1 + HOVER + 0.42, 0); // just above where the next slice hovers
+      this.root.localToWorld(v).project(this.camera);
+      const el = this.renderer.domElement;
+      const c = landCallout(Math.abs(a.x), this.streak);
+      this.events.onLand({ ...c, streak: this.streak, x: (v.x + 1) / 2 * el.clientWidth, y: (1 - v.y) / 2 * el.clientHeight });
+    }
     if (navigator.vibrate) navigator.vibrate(a.def.isCap ? [18, 40, 12] : perfect ? [8, 24, 8] : 10);
     this.shake = a.def.isCap ? 1.4 : 1;
     this.squash = 1;

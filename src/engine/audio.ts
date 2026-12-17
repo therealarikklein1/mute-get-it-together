@@ -183,7 +183,7 @@ export class AudioEngine {
   }
 
   /** Matte-plastic contact. progress 0..1 raises pitch slightly as the bottle grows. */
-  impact(progress: number, accuracy: number) {
+  impact(progress: number, accuracy: number, streak = 0) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.005;
     const p = Math.pow(2, (progress * 7) / 12);
@@ -193,8 +193,11 @@ export class AudioEngine {
     this.noiseBurst(t, 600, 0.8, 0.12, 0.06, 'lowpass');
     if (accuracy > 0.985) {
       // soft lime "lock" chime for exceptional placement
-      this.tone(t + 0.02, 'sine', 1318.5 * p, 1318.5 * p, 0.07, 0.004, 0.5, 0.01);
-      this.tone(t + 0.03, 'sine', 1975.5 * p, 1975.5 * p, 0.04, 0.004, 0.42, 0.01);
+      // the chime climbs two semitones per perfect in a row (capped), so a streak sounds like one
+      const c = p * Math.pow(2, (Math.min(Math.max(streak - 1, 0), 6) * 2) / 12);
+      this.tone(t + 0.02, 'sine', 1318.5 * c, 1318.5 * c, 0.07, 0.004, 0.5, 0.01);
+      this.tone(t + 0.03, 'sine', 1975.5 * c, 1975.5 * c, 0.04, 0.004, 0.42, 0.01);
+      if (streak >= 3) this.tone(t + 0.09, 'sine', 2637 * c, 2637 * c, 0.03, 0.004, 0.35, 0.01);
     }
   }
 
