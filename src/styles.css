@@ -131,3 +131,6 @@ input:focus-visible { border-color: var(--lime); }
 .introCard .perk b { color: var(--lime); font-weight: 800; }
 @keyframes breathe { 0%,100% { box-shadow: 0 0 0 0 rgba(180,236,46,.45); } 50% { box-shadow: 0 0 0 10px rgba(180,236,46,0); } }
 .titleCard .logo { display: block; width: 86%; height: auto; margin: 4px auto 0; }
+.restart { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); z-index: 10; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.32); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: grid; place-items: center; cursor: pointer; }
+.restart svg { width: 18px; height: 18px; }
+.restart:active { transform: rotate(-30deg) scale(.94); }
