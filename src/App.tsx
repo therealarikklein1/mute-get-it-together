@@ -26,7 +26,6 @@ export default function App() {
   const [timeMs, setTimeMs] = useState(0);
   const [name, setName] = useState(store.get('name'));
   const [posted, setPosted] = useState<{ rank: number; total: number } | null>(null);
-  const [postErr, setPostErr] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [period, setPeriod] = useState<'week' | 'all'>('week');
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -42,7 +41,7 @@ export default function App() {
     const g = new Game(mount.current, {
       onPhase: (p) => {
         setPhase(p);
-        if (p === 'play') { setScore(null); setVideo(null); setPosted(null); setPostErr(''); setSheet(null); }
+        if (p === 'play') { setScore(null); setVideo(null); setPosted(null); setSheet(null); setCode(null); }
         if (p === 'final') setTimeMs(g.elapsedMs);
       },
       onRoundStart: () => { runId.current = api.start().then((r) => r.run_id).catch(() => null); },
@@ -75,25 +74,17 @@ export default function App() {
   }, [tap]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2400); return () => clearTimeout(t); }, [toast]);
 
-  // auto-post for returning players who already have a name
-  useEffect(() => { if (phase === 'result' && name.trim().length >= 2 && !posted && !postErr) postScore(); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const errText = (e: unknown) => {
     const c = e instanceof ApiError ? e.code : 'server';
     return ({ offline: 'Scores are available on the public game link.', bad_name: 'Pick another name (2–16 letters).', bad_email: 'That email doesn’t look right.', already_submitted: 'Score already posted.', slow_down: 'Too many plays — try again in a minute.' } as Record<string, string>)[c] || 'Something went wrong. Try again.';
   };
 
-  async function postScore() {
+  async function postScore(rid: string) {
     const g = game.current!;
-    const rid = runId.current ? await runId.current : null;
-    if (!rid) { setPostErr(errText(new ApiError('offline'))); return; }
-    setBusy(true); setPostErr('');
-    try {
-      const r = await api.submit(rid, name.trim(), g.offsets, g.elapsedMs);
-      store.set('name', r.nickname); setName(r.nickname);
-      setPosted({ rank: r.rank, total: r.total });
-    } catch (e) { setPostErr(errText(e)); }
-    finally { setBusy(false); }
+    const r = await api.submit(rid, name.trim(), g.offsets, g.elapsedMs);
+    store.set('name', r.nickname); setName(r.nickname);
+    setPosted({ rank: r.rank, total: r.total });
   }
 
   async function openBoard(p = period) {
@@ -104,9 +95,9 @@ export default function App() {
   async function claim() {
     const rid = runId.current ? await runId.current : null;
     if (!rid) { setClaimErr(errText(new ApiError('offline'))); return; }
-    if (!posted) { setClaimErr('Post your score first.'); return; }
     setBusy(true); setClaimErr('');
     try {
+      if (!posted) await postScore(rid);
       const r = await api.claim(rid, email.trim(), consent, consent ? CONSENT : '');
       store.set('email', email.trim());
       setCode(r);
@@ -167,21 +158,16 @@ export default function App() {
             <div className="score">
               <div className="pct">{score.v}<span>%</span></div>
               <div className="lbl">{score.label}</div>
-              <div className="time">{fmtTime(timeMs)}</div>
             </div>
           </>
         )}
         {phase === 'result' && !sheet && (
-          <div className="actions" onPointerDown={stop}>
-            {posted ? (
-              <button className="rank" onClick={() => openBoard('all')}>#{posted.rank} OF {posted.total} · {name} <span>LEADERBOARD ›</span></button>
-            ) : (
-              <form className="post" onSubmit={(e) => { e.preventDefault(); postScore(); }}>
-                <input id="nick" value={name} maxLength={16} placeholder="YOUR NAME" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-                <button className="btn small" disabled={busy || name.trim().length < 2}>POST</button>
-              </form>
-            )}
-            {postErr && <div className="err">{postErr}</div>}
+          <div className="endCard" onPointerDown={stop}>
+            <div className="endRow">
+              <span>YOUR TIME <b>{fmtTime(timeMs)}</b></span>
+              {posted ? <button className="mini" onClick={() => openBoard('all')}>#{posted.rank} OF {posted.total} ›</button>
+                : <button className="mini" onClick={() => openBoard('week')}>LEADERBOARD ›</button>}
+            </div>
             <button className="btn lime" onClick={() => { setSheet('claim'); setClaimErr(''); }}>{code ? 'SEE MY 10% CODE' : 'GET 10% OFF'}</button>
             <button className="btn primary" onClick={() => game.current?.playAgain()}>PLAY AGAIN</button>
           </div>
@@ -215,21 +201,17 @@ export default function App() {
                   <div className="code">{code.code}</div>
                   <button className="btn lime" onClick={async () => setToast((await copyText(code.code)) ? 'CODE COPIED' : code.code)}>COPY CODE</button>
                   <div className="note">Use it at checkout. One use per customer.</div>
+                  {posted && <button className="rank" onClick={() => openBoard('all')}>YOU’RE #{posted.rank} OF {posted.total} · {name} <span>LEADERBOARD ›</span></button>}
                 </>
               ) : (
                 <form onSubmit={(e) => { e.preventDefault(); claim(); }}>
                   <h2>GET 10% OFF</h2>
-                  <div className="note">Enter your email to unlock your code.</div>
-                  {!posted && (
-                    <div className="post inline">
-                      <input id="nick2" value={name} maxLength={16} placeholder="YOUR NAME" onChange={(e) => setName(e.target.value)} />
-                      <button type="button" className="btn small" disabled={busy || name.trim().length < 2} onClick={postScore}>POST SCORE</button>
-                    </div>
-                  )}
+                  <div className="note">Your name goes on the leaderboard with your score. Your code comes right after.</div>
+                  {!posted && <input id="nick2" className="field" value={name} maxLength={16} placeholder="NAME" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />}
                   <input id="email" type="email" inputMode="email" autoComplete="email" placeholder="EMAIL" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <label className="check"><input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> <span>{CONSENT}</span></label>
                   {claimErr && <div className="err">{claimErr}</div>}
-                  <button className="btn lime" disabled={busy || !posted || !email.includes('@')}>UNLOCK MY CODE</button>
+                  <button className="btn lime" disabled={busy || (!posted && name.trim().length < 2) || !email.includes('@')}>UNLOCK MY CODE</button>
                   <div className="fine">We store your email, name and score to give you the code{consent ? ' and to send you MUTE emails' : ''}.</div>
                 </form>
               ))}

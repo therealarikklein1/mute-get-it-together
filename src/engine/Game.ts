@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildBottle, BottleKit, SliceDef, BODY_H, BOTTLE_H } from './bottle';
 import type { Environment } from './environment';
-import { buildBathroom, wetten, rainColliders } from './bathroom';
+import { buildBathroom, rainColliders } from './bathroom';
 import { createDof, Dof } from './post';
 import { loadPlates, Plates, INTRO_CAM, PlateCam, SUN_DIR_PLATE, setupPlateCamera, applyCrop, cropFor, Crop } from './plate';
 import showerUrl from '../assets/shower.mp3';
@@ -140,8 +140,6 @@ export class Game {
       this.env = buildBathroom(this.scene, this.renderer, this.quality);
     }
     this.kit = buildBottle(this.renderer);
-    wetten(this.kit.bodyMaterial, this.quality);
-    wetten(this.kit.capMaterial, this.quality);
     this.root.scale.setScalar(S);
     this.root.add(this.stack);
     this.scene.add(this.root);
@@ -436,7 +434,7 @@ export class Game {
     const P = this.plateCam, ph = this.phase;
     let k = 1, x = 360, y = 640;
     if (ph === 'play' || ph === 'final') { k = 1.7; x = P.base.x; y = 735; }
-    else if (ph === 'reveal' || ph === 'result') { k = 1.42; x = P.base.x; y = 820; }
+    else if (ph === 'reveal' || ph === 'result') { k = 1.7; x = P.base.x; y = 735; }
     const a = dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.38);
     this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
     const size = this.renderer.getSize(new THREE.Vector2());
