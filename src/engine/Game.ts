@@ -99,6 +99,9 @@ export class Game {
   private baseDrop = -1;
   /** End of round: slices glide back into the perfect MUTE bottle (score already locked). */
   private assembleT = -1;
+  /** Home screen: the complete bottle stands on the ledge; on Play it lifts apart down to the base. */
+  private showcase = new THREE.Group();
+  private takeApartT = -1;
   private plateCam: PlateCam = INTRO_CAM;
   private mirror = new THREE.Group();
   private reflMat = makeReflectionMaterial();
@@ -146,7 +149,8 @@ export class Game {
     this.root.add(this.stack);
     this.scene.add(this.root);
     this.reset();
-    if (this.plate) this.setBottleVisible(false);
+    this.root.add(this.showcase);
+    this.buildShowcase();
     this.setPhase('intro');
     const p = this.introPose(0);
     this.camPos.copy(p.pos); this.camLook.copy(p.look); this.camFov = p.fov;
@@ -204,6 +208,18 @@ export class Game {
   }
 
   // ---------- input ----------
+  private buildShowcase() {
+    this.showcase.clear();
+    for (const def of this.kit.slices.slice(1)) {
+      const m = this.kit.makeMesh(def);
+      m.position.set(0, def.y0, 0);
+      this.showcase.add(m);
+    }
+    this.showcase.visible = true;
+    this.setBottleVisible(true);
+    this.placed[0].mesh.position.y = 0;
+  }
+
   private setBottleVisible(v: boolean) {
     this.root.visible = v;
     if (this.env.contact) this.env.contact.visible = v;
@@ -215,8 +231,9 @@ export class Game {
     if (this.phase === 'intro') {
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.setPhase('play');
-      if (this.plate) { this.setBottleVisible(true); this.baseDrop = 0; this.placed[0].mesh.position.y = 0.6; }
-      this.nextSpawnIn = this.plate ? 1.0 : 0.55;
+      this.takeApartT = 0;
+      this.audio.whoosh();
+      this.nextSpawnIn = 1.05;
       this.events.onRoundStart?.();
       return;
     }
@@ -230,7 +247,8 @@ export class Game {
   toHome() {
     this.stopRecording(false);
     this.reset();
-    if (this.plate) this.setBottleVisible(false);
+    this.buildShowcase();
+    this.takeApartT = -1;
     this.nextSpawnIn = -1;
     this.baseDrop = -1;
     this.setPhase('intro');
@@ -340,6 +358,20 @@ export class Game {
     if (this.phase === 'reveal' || this.phase === 'result') this.revealT += dt;
     this.env.update(this.time, dt);
 
+    if (this.takeApartT >= 0) {
+      this.takeApartT += dt;
+      const n = this.showcase.children.length;
+      this.showcase.children.forEach((c, i) => {
+        // top slices leave first: rise, drift and shrink away
+        const k = clamp((this.takeApartT - (n - 1 - i) * 0.03) / 0.38, 0, 1);
+        const e = k * k * (3 - 2 * k);
+        const def = this.kit.slices[i + 1];
+        const side = i % 2 === 0 ? 1 : -1;
+        c.position.set(side * e * (0.8 + i * 0.05), def.y0 + e * (1.6 + i * 0.12), 0);
+        c.scale.setScalar(Math.max(0.001, 1 - e));
+      });
+      if (this.takeApartT > 0.38 + n * 0.03) { this.takeApartT = -1; this.showcase.visible = false; }
+    }
     if (this.baseDrop >= 0) {
       this.baseDrop += dt;
       const k = Math.max(0, Math.min(1, (this.baseDrop - 0.45) / 0.22));
@@ -433,6 +465,7 @@ export class Game {
       n++;
     };
     for (const p of this.placed) add(p.def, p.x, p.def.y0);
+    if (this.showcase.visible && this.takeApartT < 0) for (const d of this.kit.slices.slice(1)) add(d, 0, d.y0);
     if (!this.root.visible) n = 0;
     else if (this.active && this.active.state !== 'spawn') add(this.active.def, this.active.x, this.active.y);
     rainColliders.n.value = n;

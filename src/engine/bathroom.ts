@@ -175,10 +175,21 @@ function towelTexture() {
 }
 
 function streakTexture() {
-  const { c, ctx } = canvas(8, 128);
-  const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,1)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 128);
+  // Weather-app style raindrop: soft round head at the bottom, tail tapering upward
+  const W = 32, H = 128;
+  const { c, ctx } = canvas(W, H);
+  const img = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = y / (H - 1);              // 0 top (tail) … 1 bottom (head)
+    const halfW = 0.12 + 0.88 * Math.pow(v, 1.8); // narrow tail → full head
+    const u = (x - (W - 1) / 2) / ((W / 2) * halfW);
+    const across = Math.exp(-u * u * 3.2);
+    const along = Math.pow(v, 1.3) * (v > 0.9 ? 1 - (v - 0.9) * 4 : 1);
+    const k = (y * W + x) * 4;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = 255;
+    img.data[k + 3] = Math.max(0, Math.min(255, across * along * 255));
+  }
+  ctx.putImageData(img, 0, 0);
   return toTex(c, false);
 }
 
@@ -393,10 +404,11 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
 
   }
   // shower water: GPU streaks that stop on whatever is below them and splash there
-  const NS = hi ? 1000 : 600;
-  const NPER = hi ? 6 : 4;
+  const NS = hi ? 1200 : 700;
+  const NPER = 3;
   const drops = new Float32Array(NS * 4);
   const lens = new Float32Array(NS * 2);
+  const widths = new Float32Array(NS);
   for (let i = 0; i < NS; i++) {
     const r = rnd();
     if (r < 0.32) { // concentrated over the bottle so the slices get hit
@@ -406,9 +418,12 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     } else {
       drops[i * 4] = -0.32 + rnd() * 0.64; drops[i * 4 + 1] = lerp(WZ + 0.03, 0.04, rnd());
     }
-    drops[i * 4 + 2] = 2.6 + rnd() * 1.0;
+    drops[i * 4 + 2] = 3.6 + rnd() * 1.4;
     drops[i * 4 + 3] = rnd();
-    lens[i * 2] = 0.04 + rnd() * 0.06; lens[i * 2 + 1] = (drops[i * 4 + 1] > 0.05 ? 0.3 : 0.75) * (plate ? (Math.abs(drops[i * 4]) < 0.11 ? 0.45 : 0.16) : 1);
+    const sz = 0.6 + rnd() * 0.8; // random drop size
+    lens[i * 2] = 0.018 + 0.02 * sz; // short drops, not long lines
+    lens[i * 2 + 1] = (0.25 + rnd() * 0.35) * (plate ? (Math.abs(drops[i * 4]) < 0.11 ? 1 : 0.55) : 1);
+    widths[i] = 0.0011 + 0.0012 * sz;
   }
   const collide = `
     uniform vec4 uA[20]; uniform vec4 uB[20]; uniform int uN;
@@ -434,15 +449,19 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     geo.index = base.index; geo.attributes.position = base.attributes.position; geo.attributes.uv = base.attributes.uv;
     geo.setAttribute('aDrop', new THREE.InstancedBufferAttribute(drops, 4));
     geo.setAttribute('aLen', new THREE.InstancedBufferAttribute(lens, 2));
+    geo.setAttribute('aWid', new THREE.InstancedBufferAttribute(widths, 1));
     geo.instanceCount = NS;
     const mat = new THREE.ShaderMaterial({
       uniforms: { uTime, uMap: { value: streakTexture() }, uA: rainColliders.a, uB: rainColliders.b, uN: rainColliders.n },
-      vertexShader: `uniform float uTime; attribute vec4 aDrop; attribute vec2 aLen; varying vec2 vUv; varying float vA; varying float vY; varying float vF;
+      vertexShader: `uniform float uTime; attribute vec4 aDrop; attribute vec2 aLen; attribute float aWid; varying vec2 vUv; varying float vA; varying float vY; varying float vF;
         ${collide}
         void main(){
           float head = TOP - fallen(aDrop);
-          vec3 p = vec3(aDrop.x, head + position.y * aLen.x, aDrop.y);
-          p.x += position.x * 0.0009;
+          // slight wind tilt (tail trails up-left), billboarded width toward the camera
+          vec3 p = vec3(aDrop.x - position.y * aLen.x * 0.1, head + position.y * aLen.x, aDrop.y);
+          vec3 toCam = normalize(cameraPosition - p);
+          vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
+          p += side * position.x * aWid;
           vF = floorAt(aDrop.xy); vY = p.y; vUv = uv; vA = aLen.y;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
@@ -461,8 +480,8 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     for (let i = 0; i < NS; i++) for (let k = 0; k < NPER; k++) {
       const j = i * NPER + k;
       dd.set(drops.subarray(i * 4, i * 4 + 4), j * 4);
-      const ang = rnd() * Math.PI * 2, sp = 0.12 + rnd() * 0.4;
-      vv[j * 4] = Math.cos(ang) * sp; vv[j * 4 + 1] = 0.25 + rnd() * 0.7; vv[j * 4 + 2] = Math.sin(ang) * sp * 0.7; vv[j * 4 + 3] = 0.0011 + rnd() * 0.0015;
+      const ang = rnd() * Math.PI * 2, sp = 0.05 + rnd() * 0.14;
+      vv[j * 4] = Math.cos(ang) * sp; vv[j * 4 + 1] = 0.12 + rnd() * 0.24; vv[j * 4 + 2] = Math.sin(ang) * sp * 0.7; vv[j * 4 + 3] = 0.0008 + rnd() * 0.0008;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -476,7 +495,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
           float fl = floorAt(aDrop.xy);
           float s = fallen(aDrop);
           float tau = (s - (TOP - fl)) / aDrop.z;
-          float life = 0.3;
+          float life = 0.17;
           vA = 0.0;
           vec3 p = vec3(0.0, -10.0, 0.0);
           if (tau > 0.0 && tau < life) {
