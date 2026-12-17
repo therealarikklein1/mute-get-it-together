@@ -197,6 +197,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
   const uTime = { value: 0 };
 
   let envMap: THREE.Texture;
+  let contactObj: THREE.Object3D | undefined;
   if (plate) {
     const pm = new THREE.PMREMGenerator(renderer);
     plate.env.mapping = THREE.EquirectangularReflectionMapping;
@@ -250,6 +251,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: toTex(cc.c), transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2; contact.position.set(0.004, 0.0008, -0.004);
     scene.add(contact);
+    contactObj = contact;
     // invisible catchers: they only show the bottle's shadow on the real ledge and wall
     const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#2a1a08'), opacity: 0.55 });
     const top = new THREE.Mesh(new THREE.PlaneGeometry(1.2, LF - WZ), shadowMat);
@@ -398,7 +400,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
   for (let i = 0; i < NS; i++) {
     const r = rnd();
     if (r < 0.32) { // concentrated over the bottle so the slices get hit
-      drops[i * 4] = -0.1 + rnd() * 0.2; drops[i * 4 + 1] = -0.045 + rnd() * 0.09;
+      drops[i * 4] = -0.1 + rnd() * 0.2; drops[i * 4 + 1] = plate ? -0.08 + rnd() * 0.16 : -0.045 + rnd() * 0.09;
     } else if (r < 0.45) {
       drops[i * 4] = -0.32 + rnd() * 0.64; drops[i * 4 + 1] = lerp(0.06, LF - 0.01, rnd());
     } else {
@@ -415,7 +417,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
       for (int i = 0; i < 20; i++) {
         if (i >= uN) break;
         vec4 a = uA[i]; vec4 b = uB[i];
-        float d = length(vec2(p.x - a.x, p.y));
+        float d = length(vec2(p.x - a.x, p.y - a.w));
         float rmax = max(a.z, b.y);
         if (d < rmax) {
           float h = d <= a.z ? a.y : mix(a.y, b.x, (d - a.z) / max(1e-5, b.y - a.z));
@@ -526,5 +528,5 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
       (s.material as THREE.MeshBasicMaterial).opacity = 0.16 + Math.sin(t * 0.4 + s.userData.ph) * 0.06;
     }
   };
-  return { sun, update, envMap };
+  return { sun, update, envMap, contact: contactObj };
 }

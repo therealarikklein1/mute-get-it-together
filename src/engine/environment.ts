@@ -172,6 +172,8 @@ export interface Environment {
   sun: THREE.DirectionalLight;
   update(t: number, dt: number): void;
   envMap: THREE.Texture;
+  /** Contact shadow under the bottle (plate mode), hidden while the bottle is. */
+  contact?: THREE.Object3D;
 }
 
 export function buildEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer, quality: 'high' | 'low'): Environment {
