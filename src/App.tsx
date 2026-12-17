@@ -140,7 +140,7 @@ export default function App() {
         {showTitle && (
           <div className="titleCard">
             <img className="logo" src={logoUrl} alt="mute." />
-            <div className="lbl">FINISH IT · UNLOCK 10% OFF</div>
+            <div className="lbl">GET IT TOGETHER · UNLOCK 10% OFF</div>
           </div>
         )}
         {phase === 'intro' && (
