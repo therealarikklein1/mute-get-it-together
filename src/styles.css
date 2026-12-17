@@ -136,13 +136,14 @@ input:focus-visible { border-color: var(--lime); }
 .restart svg { width: 18px; height: 18px; }
 .restart:active { transform: rotate(-30deg) scale(.94); }
 
-.hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 24px); top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 46px); padding: 6px 12px; border-radius: 999px; background: rgba(12,12,12,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: rgba(255,255,255,.88); font: 700 10px Inter, sans-serif; letter-spacing: .1em; white-space: nowrap; pointer-events: none; animation: hintIn .4s .3s ease both; }
+.hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 24px); top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 56px); padding: 6px 12px; border-radius: 999px; background: rgba(12,12,12,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: rgba(255,255,255,.88); font: 700 10px Inter, sans-serif; letter-spacing: .1em; white-space: nowrap; pointer-events: none; animation: hintIn .4s .3s ease both; }
 .hint b { color: var(--lime); font-weight: 800; }
+.hint.gone { opacity: 0; transform: translateY(-4px); transition: opacity .35s ease, transform .35s ease; animation: none; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* per-drop callouts: fixed slot under the hint, no blur / filters (cheap on phones), transform + opacity only */
 .callouts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
-.callout { position: absolute; width: max-content; left: 50%; top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 84px); opacity: 0; transform: translate(-50%, 0); will-change: transform, opacity; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 22px; letter-spacing: .1em; line-height: 1.15; color: #0b0b0b; text-shadow: 0 0 10px rgba(255,236,190,.75), 0 0 2px rgba(255,236,190,.6); }
+.callout { position: absolute; width: max-content; left: 50%; top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 92px); opacity: 0; transform: translate(-50%, 0); will-change: transform, opacity; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 22px; letter-spacing: .1em; line-height: 1.15; color: #0b0b0b; text-shadow: 0 0 10px rgba(255,236,190,.75), 0 0 2px rgba(255,236,190,.6); }
 .callout.close, .callout.off, .callout.bad { font-size: 20px; color: rgba(11,11,11,.88); }
 .callout.perfect, .callout.fire { padding: 5px 14px 4px; border-radius: 999px; background: var(--lime); color: #0b0b0b; text-shadow: none; font-size: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
 .callout.fire { box-shadow: 0 0 0 3px rgba(180,239,46,.35), 0 0 24px rgba(180,239,46,.55), 0 4px 18px rgba(0,0,0,.25); }

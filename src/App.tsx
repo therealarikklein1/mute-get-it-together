@@ -29,6 +29,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [clock, setClock] = useState(0);
+  const [hintGone, setHintGone] = useState(false);
   const [timeMs, setTimeMs] = useState(0);
   const [name, setName] = useState(store.get('name'));
   const [posted, setPosted] = useState<{ rank: number; total: number } | null>(null);
@@ -50,10 +51,10 @@ export default function App() {
         if (p === 'play') { setScore(null); setVideo(null); setPosted(null); setSheet(null); setCode(null); }
         if (p === 'final') setTimeMs(g.elapsedMs);
       },
-      onRoundStart: () => { runId.current = api.start().then((r) => r.run_id).catch(() => null); },
+      onRoundStart: () => { setHintGone(false); runId.current = api.start().then((r) => r.run_id).catch(() => null); },
       onScore: (v, label) => setScore({ v, label }),
       onVideoReady: (blob, mime) => setVideo({ blob, mime }),
-      onLand: (e) => showCallout(calloutsRef.current, e),
+      onLand: (e) => { setHintGone(true); showCallout(calloutsRef.current, e); },
     }, manual);
     game.current = g;
     (window as unknown as { __mute: Game }).__mute = g;
@@ -184,7 +185,7 @@ export default function App() {
         )}
         {(phase === 'play' || phase === 'final') && <div className="timer" ref={timerRef}>{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
         <div className="callouts" ref={calloutsRef} />
-        {phase === 'play' && <div className="hint"><b>TAP</b> TO DROP · STACK THE PERFECT BOTTLE</div>}
+        {phase === 'play' && <div className={`hint${hintGone ? ' gone' : ''}`}><b>TAP</b> TO DROP · STACK THE PERFECT BOTTLE</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
             <div className="scoreCard" ref={scoreRef}>
