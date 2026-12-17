@@ -280,8 +280,7 @@ export default function App() {
  * re-renders the UI or touches the WebGL frame.
  */
 function showCallout(host: HTMLDivElement | null, e: LandEvent) {
-  // only reward great drops: PERFECT and streaks; ordinary drops get no label
-  if (!host || (e.tier !== 'perfect' && e.tier !== 'fire')) return;
+  if (!host) return;
   const pool = host.children;
   let el = Array.from(pool).find((c) => !(c as HTMLElement).dataset.busy) as HTMLDivElement | undefined;
   if (!el) {
@@ -290,19 +289,21 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
   }
   // one label at a time in the slot: a new drop replaces the previous label instantly
   for (const c of Array.from(pool)) if (c !== el) (c as HTMLElement).getAnimations().forEach((an) => an.cancel());
-  el.className = `callout ${e.tier}`;
+  el.className = `callout t-${e.tier}`;
   el.textContent = e.text;
   el.dataset.busy = '1';
-  // fixed slot under the timer + hint, centred: the eye stays on the slices, not on the label
-  el.style.left = '50%';
-  el.style.top = '';
+  // a sticker on the slice that just landed (centred on it), clamped to the screen
+  const w = el.offsetWidth, h = el.offsetHeight, W = host.clientWidth;
+  const cx = (e.x + e.xl) / 2;
+  el.style.left = `${Math.min(W - 8 - w, Math.max(8, cx - w / 2))}px`;
+  el.style.top = `${e.y - h / 2}px`;
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = fire ? 1000 : big ? 800 : 650;
+  const dur = fire ? 1000 : big ? 850 : 700;
   const a = el.animate([
-    { transform: `translate(-50%, 0) translateY(-6px) scale(${big ? 0.7 : 0.9})`, opacity: 0, easing: 'cubic-bezier(.2,1.4,.4,1)' },
-    { transform: `translate(-50%, 0) translateY(0) scale(${fire ? 1.1 : big ? 1.05 : 1})`, opacity: 1, offset: 0.16 },
-    { transform: 'translate(-50%, 0) translateY(0) scale(1)', opacity: 1, offset: 0.72, easing: 'ease-in' },
-    { transform: 'translate(-50%, 0) translateY(-4px) scale(.98)', opacity: 0 },
+    { transform: `translate(0, 6px) scale(${big ? 0.8 : 0.9})`, opacity: 0, easing: 'cubic-bezier(.2,1.3,.4,1)' },
+    { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.2 },
+    { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.7, easing: 'ease-in' },
+    { transform: 'translate(0, -6px) scale(.96)', opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }

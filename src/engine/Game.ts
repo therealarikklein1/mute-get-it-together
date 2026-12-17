@@ -56,7 +56,7 @@ export interface GameEvents {
   onLand?(e: LandEvent): void;
 }
 
-export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; x: number; y: number }
+export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; /** right edge of the slice */ x: number; /** left edge */ xl: number; y: number }
 
 function landCallout(d: number, streak: number): { text: string; tier: LandEvent['tier'] } {
   if (streak >= 7) return { text: `GETTING IT TOGETHER ×${streak}`, tier: 'fire' };
@@ -349,11 +349,15 @@ export class Game {
     if (a.def.isCap) this.audio.capLand(acc); else this.audio.impact(progress, perfect ? 1 : acc, this.streak);
     if (this.events.onLand) {
       // screen position of the top of the slice that just landed
-      const v = this.tmpV.set(a.x, a.def.y1 + HOVER + 0.42, 0); // just above where the next slice hovers
-      this.root.localToWorld(v).project(this.camera);
-      const el = this.renderer.domElement;
+      // edges + vertical middle of the slice that just landed (the label sits on it)
+      const el = this.renderer.domElement, W = el.clientWidth, H = el.clientHeight;
+      const ym = (a.def.y0 + a.def.y1) / 2, r = a.def.rBottom * 1.02;
+      const pr = this.root.localToWorld(this.tmpV.set(a.x + r, ym, 0)).project(this.camera);
+      const xr = (pr.x + 1) / 2 * W, y = (1 - pr.y) / 2 * H;
+      const pl = this.root.localToWorld(this.tmpV.set(a.x - r, ym, 0)).project(this.camera);
+      const xl = (pl.x + 1) / 2 * W;
       const c = landCallout(Math.abs(a.x), this.streak);
-      this.events.onLand({ ...c, streak: this.streak, x: (v.x + 1) / 2 * el.clientWidth, y: (1 - v.y) / 2 * el.clientHeight });
+      this.events.onLand({ ...c, streak: this.streak, x: xr, y, xl });
     }
     if (navigator.vibrate) navigator.vibrate(a.def.isCap ? [18, 40, 12] : perfect ? [8, 24, 8] : 10);
     this.shake = a.def.isCap ? 1.4 : 1;
