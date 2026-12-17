@@ -150,18 +150,20 @@ export default function App() {
         {(phase === 'play' || phase === 'final') && <div className="timer">{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
-            <div className="shade" />
-            <div className="score">
-              <div className="pct">{score.v}<span>%</span></div>
-              <div className="lbl">{score.label}</div>
+            <div className="scoreCard">
+              <div className="kicker">YOUR BOTTLE IS</div>
+              <div className="pct"><CountUp to={score.v} /><span>%</span></div>
+              <div className="lbl">{score.label.replace(/\.$/, '')}</div>
+              <div className="stime">IN {fmtTime(timeMs)}</div>
             </div>
           </>
         )}
         {phase === 'result' && !sheet && (
           <div className="endCard" onPointerDown={stop}>
-            <div className="endRow"><span>YOUR TIME <b>{fmtTime(timeMs)}</b></span></div>
             <button className="btn lime" onClick={() => { setSheet('claim'); setClaimErr(''); }}>{code ? 'SEE MY 10% CODE' : 'GET 10% OFF'}</button>
-            <button className="btn primary" onClick={() => game.current?.playAgain()}>PLAY AGAIN</button>
+            <button className="replay" aria-label="Play again" onClick={() => game.current?.playAgain()}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0b" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+            </button>
           </div>
         )}
         {sheet && (
@@ -222,4 +224,15 @@ export default function App() {
       <div className={`loading ${phase === 'loading' ? '' : 'hide'}`}><div className="mark">MUTE</div></div>
     </>
   );
+}
+
+function CountUp({ to }: { to: number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now(), d = 650;
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / d); setV(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{v}</>;
 }

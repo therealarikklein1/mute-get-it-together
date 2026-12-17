@@ -270,11 +270,15 @@ export class Game {
     if (navigator.vibrate) navigator.vibrate(a.def.isCap ? [18, 40, 12] : perfect ? [8, 24, 8] : 10);
     this.shake = a.def.isCap ? 1.4 : 1;
     this.squash = 1;
-    if (perfect) {
-      const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xb4ef2e, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+    {
+      // contact ring on every landing: soft white for sloppy, brighter as it gets closer, full lime when perfect
+      const q = perfect ? 1 : clamp((acc - 0.55) / 0.43, 0, 1) * 0.75;
+      const col = new THREE.Color(0xffffff).lerp(new THREE.Color(0xb4ef2e), perfect ? 1 : q * 0.6);
+      const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.3 + 0.6 * q, depthWrite: false, toneMapped: false }));
       ring.rotation.x = Math.PI / 2;
       ring.position.set(a.x, a.def.y0, 0);
       ring.scale.setScalar(a.def.rBottom * 1.004);
+      ring.userData.o = 0.3 + 0.6 * q;
       this.root.add(ring);
       this.flashes.push({ m: ring, t: 0 });
     }
@@ -398,7 +402,7 @@ export class Game {
     for (const f of this.flashes) {
       f.t += dt;
       const m = f.m.material as THREE.MeshBasicMaterial;
-      m.opacity = 0.9 * Math.max(0, 1 - f.t / 0.55);
+      m.opacity = (f.m.userData.o ?? 0.9) * Math.max(0, 1 - f.t / 0.55);
       f.m.scale.multiplyScalar(1 + dt * 0.12);
     }
     this.flashes = this.flashes.filter((f) => { if (f.t > 0.6) { this.root.remove(f.m); (f.m.material as THREE.Material).dispose(); return false; } return true; });

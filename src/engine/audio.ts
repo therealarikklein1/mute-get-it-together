@@ -8,7 +8,7 @@
  * videos. If the file is missing the game runs with SFX only — no substitute.
  * ──────────────────────────────────────────────────────────────────────────
  */
-export const MUSIC_URL = 'audio/the-flakers-i-got-your-back-bro.mp3';
+import musicUrl from '../assets/music.mp3';
 
 export class AudioEngine {
   ctx: AudioContext | null = null;
@@ -38,7 +38,7 @@ export class AudioEngine {
     this.master.connect(comp).connect(ctx.destination);
     try { this.recordDest = ctx.createMediaStreamDestination(); comp.connect(this.recordDest); } catch { this.recordDest = null; }
     this.sfx = ctx.createGain(); this.sfx.gain.value = 0.9; this.sfx.connect(this.master);
-    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0.55; this.musicGain.connect(this.master);
+    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 1; this.musicGain.connect(this.master);
     const len = ctx.sampleRate * 1.0;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -76,20 +76,23 @@ export class AudioEngine {
   }
 
   private startMusic() {
-    if (!this.ctx) return;
-    const el = new Audio();
-    el.src = MUSIC_URL;
-    el.loop = true;
-    el.preload = 'auto';
-    el.crossOrigin = 'anonymous';
-    el.addEventListener('error', () => {
-      this.musicAvailable = false;
-      console.info(`[MUTE] Music file not found at "${MUSIC_URL}". Add "I Got Your Back, Bro." there to enable the soundtrack.`);
-    });
-    el.addEventListener('canplay', () => { this.musicAvailable = true; });
-    try { this.ctx.createMediaElementSource(el).connect(this.musicGain); } catch { /* fall back to element output */ }
-    this.music = el;
-    el.play().catch(() => { /* missing file or blocked; handled by error listener */ });
+    // THE FLAKERS — "I Got Your Back, Bro." mixed as if playing from a speaker in the next room:
+    // the file is pre-filtered (muffled + tiled-room echo); here it loops gaplessly under the shower.
+    const ctx = this.ctx!;
+    const bin = atob(musicUrl.slice(musicUrl.indexOf(',') + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    ctx.decodeAudioData(bytes.buffer).then((buf) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      src.loopStart = 0.05; src.loopEnd = buf.duration - 0.05;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.42, ctx.currentTime + 2.0);
+      src.connect(g).connect(this.musicGain);
+      src.start(0, 0.05);
+      this.musicAvailable = true;
+    }).catch(() => { this.musicAvailable = false; });
   }
 
   setEnabled(on: boolean) {
