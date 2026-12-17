@@ -181,6 +181,7 @@ export default function App() {
           </div>
         )}
         {(phase === 'play' || phase === 'final') && <div className="timer" ref={timerRef}>{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
+        {phase === 'play' && <div className="hint"><b>TAP</b> TO DROP · STACK THE PERFECT BOTTLE</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
             <div className="scoreCard" ref={scoreRef}>
