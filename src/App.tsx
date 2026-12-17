@@ -51,7 +51,6 @@ export default function App() {
     game.current = g;
     (window as unknown as { __mute: Game }).__mute = g;
     g.init();
-    api.top('week').then((r) => setTop1(r.rows[0] ?? null)).catch(() => {});
   }, []);
 
   // live round timer
@@ -145,9 +144,6 @@ export default function App() {
         {phase === 'intro' && (
           <div className="introFoot">
             <div className="tap">TAP TO PLAY</div>
-            <button className="pill" onPointerDown={stop} onClick={() => openBoard('week')}>
-              {top1 ? <>TO BEAT: <b>{top1.nickname}</b> {top1.score}% · {fmtTime(top1.time_ms)}</> : 'LEADERBOARD'}
-            </button>
             <div className="offer">PLAY · GET 10% OFF</div>
           </div>
         )}
@@ -163,11 +159,7 @@ export default function App() {
         )}
         {phase === 'result' && !sheet && (
           <div className="endCard" onPointerDown={stop}>
-            <div className="endRow">
-              <span>YOUR TIME <b>{fmtTime(timeMs)}</b></span>
-              {posted ? <button className="mini" onClick={() => openBoard('all')}>#{posted.rank} OF {posted.total} ›</button>
-                : <button className="mini" onClick={() => openBoard('week')}>LEADERBOARD ›</button>}
-            </div>
+            <div className="endRow"><span>YOUR TIME <b>{fmtTime(timeMs)}</b></span></div>
             <button className="btn lime" onClick={() => { setSheet('claim'); setClaimErr(''); }}>{code ? 'SEE MY 10% CODE' : 'GET 10% OFF'}</button>
             <button className="btn primary" onClick={() => game.current?.playAgain()}>PLAY AGAIN</button>
           </div>
@@ -201,12 +193,11 @@ export default function App() {
                   <div className="code">{code.code}</div>
                   <button className="btn lime" onClick={async () => setToast((await copyText(code.code)) ? 'CODE COPIED' : code.code)}>COPY CODE</button>
                   <div className="note">Use it at checkout. One use per customer.</div>
-                  {posted && <button className="rank" onClick={() => openBoard('all')}>YOU’RE #{posted.rank} OF {posted.total} · {name} <span>LEADERBOARD ›</span></button>}
                 </>
               ) : (
                 <form onSubmit={(e) => { e.preventDefault(); claim(); }}>
                   <h2>GET 10% OFF</h2>
-                  <div className="note">Your name goes on the leaderboard with your score. Your code comes right after.</div>
+                  <div className="note">Enter your name and email to unlock your code.</div>
                   {!posted && <input id="nick2" className="field" value={name} maxLength={16} placeholder="NAME" autoComplete="nickname" onChange={(e) => setName(e.target.value)} />}
                   <input id="email" type="email" inputMode="email" autoComplete="email" placeholder="EMAIL" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <label className="check"><input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> <span>{CONSENT}</span></label>

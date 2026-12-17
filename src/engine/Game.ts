@@ -97,6 +97,8 @@ export class Game {
   private cropFrom = { k: 1, x: 360, y: 640 };
   private flying = false;
   private baseDrop = -1;
+  /** End of round: slices glide back into the perfect MUTE bottle (score already locked). */
+  private assembleT = -1;
   private plateCam: PlateCam = INTRO_CAM;
   private mirror = new THREE.Group();
   private reflMat = makeReflectionMaterial();
@@ -193,7 +195,7 @@ export class Game {
     this.mirror.clear();
     if (this.active) this.root.remove(this.active.mesh);
     this.placed = []; this.active = null; this.scoreShown = false; this.score = 0;
-    this.startT = -1; this.endT = -1;
+    this.startT = -1; this.endT = -1; this.assembleT = -1;
     const base = this.kit.makeMesh(this.kit.slices[0]);
     base.position.set(0, 0, 0);
     this.stack.add(base);
@@ -354,17 +356,39 @@ export class Game {
         }
         if (this.active === a) a.mesh.position.set(a.x, a.y, 0);
       }
-    } else if (this.phase === 'final' && this.phaseT > 0.85) {
+    } else if (this.phase === 'final' && this.phaseT > 0.3) {
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.revealT = 0;
       this.setPhase('reveal');
       this.audio.reveal();
       this.startRecording();
     } else if (this.phase === 'reveal') {
-      if (!this.scoreShown && this.phaseT > 5.2) { this.scoreShown = true; this.events.onScore(this.score, scoreLabel(this.score)); }
-      if (this.phaseT > 9.2) { this.stopRecording(true); this.setPhase('result'); }
+      if (!this.scoreShown && this.phaseT > 0.15) { this.scoreShown = true; this.events.onScore(this.score, scoreLabel(this.score)); }
+      if (this.phaseT > 0.45) { this.stopRecording(false); this.setPhase('result'); this.assembleT = 0; }
     }
 
+    if (this.assembleT >= 0) {
+      this.assembleT += dt;
+      const delay = 0.35, stag = 0.045, dur = 0.5;
+      let done = true;
+      this.placed.forEach((p, i) => {
+        const k = clamp((this.assembleT - delay - i * stag) / dur, 0, 1);
+        if (k < 1) done = false;
+        const c1 = 1.70158, c3 = c1 + 1; // ease-out-back: a little settle past centre
+        const e = k === 0 ? 0 : 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+        const x = p.x * (1 - e);
+        p.mesh.position.x = x;
+        const r = this.mirror.children[i];
+        if (r) r.position.x = x;
+      });
+      if (done) {
+        this.assembleT = -1;
+        this.audio.capLand(1);
+        const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xb4ef2e, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+        ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.02, 0); ring.scale.setScalar(1.01);
+        this.root.add(ring); this.flashes.push({ m: ring, t: 0 });
+      }
+    }
     // stack impact: tiny vertical compression
     if (this.squash > 0) {
       this.squash = Math.max(0, this.squash - dt / 0.22);

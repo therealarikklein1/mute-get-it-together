@@ -189,7 +189,7 @@ export function makeLabelTexture(renderer: THREE.WebGLRenderer) {
   // dotted B — stipple shading
   const rnd = mulberry32(7);
   const bcx = 0.02, bcy = 2.43, bs = 1.0;
-  ctx.fillStyle = '#f4f4f0';
+  ctx.fillStyle = '#ffffff';
   const tries = 140000;
   for (let i = 0; i < tries; i++) {
     const lx = (rnd() - 0.5) * 0.8;
@@ -204,7 +204,7 @@ export function makeLabelTexture(renderer: THREE.WebGLRenderer) {
     const dens = clamp(0.03 + 0.95 * edge + 0.42 * shade * shade * shade + 0.25 * rim, 0, 1);
     if (rnd() > dens * 0.15) continue;
     const r = 1.6 + rnd() * 2.4 + edge * 0.9; // bigger, separated dots so the B reads as dotted on a phone
-    ctx.globalAlpha = 0.7 + rnd() * 0.3;
+    ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(X(bcx + lx * bs), Y(bcy + ly * bs), r, 0, Math.PI * 2);
     ctx.fill();
@@ -221,7 +221,7 @@ export function makeLabelTexture(renderer: THREE.WebGLRenderer) {
     const gap = (width * PX - raw) / (text.length - 1);
     let x = X(-width / 2);
     const baseY = Y(cy - capH / 2);
-    ctx.fillStyle = '#f2f2ee';
+    ctx.fillStyle = '#ffffff';
     [...text].forEach((ch, i) => { ctx.fillText(ch, x, baseY); x += ws[i] + gap; });
   };
   drawSpaced('SHAMPOO', 500, 0.128, 1.35, 0.95);
@@ -311,7 +311,7 @@ export function buildBottle(renderer: THREE.WebGLRenderer): BottleKit {
   const capT = makeCapTexture();
 
   const bodyMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, map: tex, roughness: 0.6, metalness: 0,
+    color: 0xffffff, map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.75, roughness: 0.6, metalness: 0,
     bumpMap: grain, bumpScale: 0.35, envMapIntensity: 0.45,
   });
   const capMaterial = new THREE.MeshPhysicalMaterial({
