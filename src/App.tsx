@@ -281,20 +281,21 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
     if (pool.length < 3) { el = document.createElement('div'); host.appendChild(el); }
     else { el = pool[0] as HTMLDivElement; el.getAnimations().forEach((a) => a.cancel()); host.appendChild(el); }
   }
+  // one label at a time in the slot: a new drop replaces the previous label instantly
+  for (const c of Array.from(pool)) if (c !== el) (c as HTMLElement).getAnimations().forEach((an) => an.cancel());
   el.className = `callout ${e.tier}`;
   el.textContent = e.text;
   el.dataset.busy = '1';
-  const w = el.offsetWidth, W = host.clientWidth;
-  const x = Math.min(W - w / 2 - 10, Math.max(w / 2 + 10, e.x));
-  el.style.left = `${x}px`;
-  el.style.top = `${Math.max(118, e.y)}px`;
+  // fixed slot under the timer + hint, centred: the eye stays on the slices, not on the label
+  el.style.left = '50%';
+  el.style.top = '';
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = fire ? 950 : big ? 760 : 620;
+  const dur = fire ? 1000 : big ? 800 : 650;
   const a = el.animate([
-    { transform: `translate(-50%, -100%) translateY(10px) scale(${big ? 0.6 : 0.85})`, opacity: 0 },
-    { transform: `translate(-50%, -100%) translateY(0) scale(${fire ? 1.12 : big ? 1.06 : 1})`, opacity: 1, offset: 0.18 },
-    { transform: 'translate(-50%, -100%) translateY(-6px) scale(1)', opacity: 1, offset: 0.7 },
-    { transform: 'translate(-50%, -100%) translateY(-22px) scale(0.98)', opacity: 0 },
+    { transform: `translate(-50%, 0) translateY(-6px) scale(${big ? 0.7 : 0.9})`, opacity: 0 },
+    { transform: `translate(-50%, 0) translateY(0) scale(${fire ? 1.1 : big ? 1.05 : 1})`, opacity: 1, offset: 0.16 },
+    { transform: 'translate(-50%, 0) translateY(0) scale(1)', opacity: 1, offset: 0.72 },
+    { transform: 'translate(-50%, 0) translateY(-4px) scale(.98)', opacity: 0 },
   ], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }

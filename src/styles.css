@@ -140,11 +140,9 @@ input:focus-visible { border-color: var(--lime); }
 .hint b { color: var(--lime); font-weight: 800; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
-/* per-drop callouts: no blur / filters (cheap on phones), transform + opacity only */
+/* per-drop callouts: fixed slot under the hint, no blur / filters (cheap on phones), transform + opacity only */
 .callouts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
-.callout { position: absolute; left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -100%); will-change: transform, opacity; white-space: nowrap; padding: 5px 12px 4px; border-radius: 999px; font-family: Anton, Impact, sans-serif; font-size: 18px; letter-spacing: .08em; line-height: 1.15; color: #fff; background: rgba(12,12,12,.72); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
-.callout.perfect { background: var(--lime); color: #0b0b0b; font-size: 22px; }
-.callout.clean { font-size: 19px; }
-.callout.close { color: rgba(255,255,255,.86); font-size: 17px; }
-.callout.off, .callout.bad { color: rgba(255,255,255,.8); font-size: 17px; }
-.callout.fire { background: var(--lime); color: #0b0b0b; font-size: 22px; box-shadow: 0 0 0 3px rgba(180,239,46,.35), 0 0 26px rgba(180,239,46,.55), 0 6px 18px rgba(0,0,0,.3); }
+.callout { position: absolute; left: 50%; top: calc(max(16px, calc(env(safe-area-inset-top) + 8px)) + 84px); opacity: 0; transform: translate(-50%, 0); will-change: transform, opacity; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 22px; letter-spacing: .1em; line-height: 1.15; color: #0b0b0b; text-shadow: 0 0 10px rgba(255,236,190,.75), 0 0 2px rgba(255,236,190,.6); }
+.callout.close, .callout.off, .callout.bad { font-size: 20px; color: rgba(11,11,11,.88); }
+.callout.perfect, .callout.fire { padding: 5px 14px 4px; border-radius: 999px; background: var(--lime); color: #0b0b0b; text-shadow: none; font-size: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+.callout.fire { box-shadow: 0 0 0 3px rgba(180,239,46,.35), 0 0 24px rgba(180,239,46,.55), 0 4px 18px rgba(0,0,0,.25); }
