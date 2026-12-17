@@ -280,7 +280,8 @@ export default function App() {
  * re-renders the UI or touches the WebGL frame.
  */
 function showCallout(host: HTMLDivElement | null, e: LandEvent) {
-  if (!host) return;
+  // only reward great drops: PERFECT and streaks; ordinary drops get no label
+  if (!host || (e.tier !== 'perfect' && e.tier !== 'fire')) return;
   const pool = host.children;
   let el = Array.from(pool).find((c) => !(c as HTMLElement).dataset.busy) as HTMLDivElement | undefined;
   if (!el) {
