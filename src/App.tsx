@@ -287,23 +287,24 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
     if (pool.length < 3) { el = document.createElement('div'); host.appendChild(el); }
     else { el = pool[0] as HTMLDivElement; el.getAnimations().forEach((a) => a.cancel()); host.appendChild(el); }
   }
-  // one label at a time in the slot: a new drop replaces the previous label instantly
-  for (const c of Array.from(pool)) if (c !== el) (c as HTMLElement).getAnimations().forEach((an) => an.cancel());
   el.className = `callout t-${e.tier}`;
   el.textContent = e.text;
   el.dataset.busy = '1';
-  // a sticker on the slice that just landed (centred on it), clamped to the screen
+  // small "floating heart" style: rises from the edge of the slice that just landed and drifts
+  // up past the stack while fading, so it never sits on a slice or grabs the focus
   const w = el.offsetWidth, h = el.offsetHeight, W = host.clientWidth;
-  const cx = (e.x + e.xl) / 2;
-  el.style.left = `${Math.min(W - 8 - w, Math.max(8, cx - w / 2))}px`;
-  el.style.top = `${e.y - h / 2}px`;
+  const rightSide = e.x + w * 0.6 <= W - 6;
+  const startX = rightSide ? e.x - w * 0.4 : e.xl - w * 0.6;
+  el.style.left = `${Math.min(W - 6 - w, Math.max(6, startX))}px`;
+  el.style.top = `${e.y - h}px`;
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = fire ? 1000 : big ? 850 : 700;
+  const drift = rightSide ? 14 : -14;
+  const dur = fire ? 1300 : big ? 1150 : 1000;
   const a = el.animate([
-    { transform: `translate(0, 6px) scale(${big ? 0.8 : 0.9})`, opacity: 0, easing: 'cubic-bezier(.2,1.3,.4,1)' },
-    { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.2 },
-    { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.7, easing: 'ease-in' },
-    { transform: 'translate(0, -6px) scale(.96)', opacity: 0 },
+    { transform: 'translate(0, 0) scale(.6)', opacity: 0, easing: 'cubic-bezier(.2,1.4,.4,1)' },
+    { transform: `translate(${drift * 0.25}px, -14px) scale(1)`, opacity: 1, offset: 0.18, easing: 'ease-in-out' },
+    { transform: `translate(${-drift * 0.15}px, -40px) scale(1)`, opacity: 0.9, offset: 0.6, easing: 'ease-in' },
+    { transform: `translate(${drift}px, -70px) scale(.92)`, opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }
