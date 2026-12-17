@@ -3,6 +3,7 @@ import { Game, Phase } from './engine/Game';
 import { composeCard, canvasToBlob, shareFile, shareLink, copyText, platformDownloads } from './engine/share';
 import { api, ApiError, Row, fmtTime, store } from './engine/api';
 import logoUrl from './assets/mute-logo.png';
+import loaderUrl from './assets/loader-m.webp';
 
 const inFrame = window.top !== window.self;
 // Public link used on the share card and in "Challenge a friend".
@@ -258,7 +259,7 @@ export default function App() {
           </svg>
         </button>
       )}
-      <div className={`loading ${phase === 'loading' ? '' : 'hide'}`}><div className="mark">MUTE</div></div>
+      <div className={`loading ${phase === 'loading' ? '' : 'hide'}`}><img className="mark" src={loaderUrl} alt="mute." /></div>
     </>
   );
 }

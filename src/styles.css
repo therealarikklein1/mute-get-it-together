@@ -13,7 +13,8 @@ body { font-family: Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif; c
 .stage canvas { display: block; width: 100% !important; height: 100% !important; }
 
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0b0b; transition: opacity .8s ease; z-index: 20; }
-.loading .mark { font-weight: 900; letter-spacing: .32em; font-size: 22px; padding-left: .32em; animation: pulse 1.4s ease-in-out infinite; }
+.loading .mark { width: min(132px, 36vw); height: auto; display: block; animation: loaderBreathe 1.6s ease-in-out infinite; }
+@keyframes loaderBreathe { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
 .loading.hide { opacity: 0; pointer-events: none; }
 
 .overlay { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
