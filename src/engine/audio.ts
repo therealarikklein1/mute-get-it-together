@@ -26,11 +26,19 @@ export class AudioEngine {
 
   /** Must be called from a user gesture. */
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    // iOS: play through the ring/silent switch like a video would (Safari 16.4+)
+    try { const n = navigator as unknown as { audioSession?: { type: string } }; if (n.audioSession) n.audioSession.type = 'playback'; } catch { /* */ }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); this.kick(); return; }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
+    ctx.resume().catch(() => {});
+    this.kick();
+    // in-app browsers (Instagram) can suspend/interrupt audio: wake it on the next touch
+    const wake = () => { if (this.ctx && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {}); };
+    window.addEventListener('pointerdown', wake, true);
+    window.addEventListener('touchend', wake, true);
     this.master = ctx.createGain();
     this.master.gain.value = this.enabled ? 1 : 0;
     const comp = ctx.createDynamicsCompressor();
@@ -73,6 +81,26 @@ export class AudioEngine {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 1.5);
     s.connect(hp).connect(lp).connect(g).connect(this.master);
     s.start();
+  }
+
+  /** A silent blip started inside the tap itself; iOS needs one to open the audio output. */
+  private silentEl: HTMLAudioElement | null = null;
+  private kick() {
+    // older iOS: a looping silent <audio> element moves the page onto the media channel, so the
+    // ring/silent switch no longer mutes the game
+    if (!this.silentEl) {
+      const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      const el = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      el.loop = true; el.setAttribute('playsinline', ''); el.volume = 0.01;
+      this.silentEl = el;
+    }
+    this.silentEl.play().catch(() => {});
+    const ctx = this.ctx; if (!ctx) return;
+    try { const b = ctx.createBuffer(1, 1, 22050); const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch { /* */ }
   }
 
   private musicBuf: AudioBuffer | null = null;
@@ -128,8 +156,8 @@ export class AudioEngine {
     if (this.ambience) this.ambience.muted = !on;
   }
 
-  suspend() { this.ctx?.suspend(); this.music?.pause(); this.ambience?.pause(); }
-  resume() { this.ctx?.resume(); this.ambience?.play().catch(() => {}); if (this.music && this.musicAvailable !== false) this.music.play().catch(() => {}); }
+  suspend() { this.ctx?.suspend(); this.silentEl?.pause(); this.music?.pause(); this.ambience?.pause(); }
+  resume() { this.ctx?.resume(); this.silentEl?.play().catch(() => {}); this.ambience?.play().catch(() => {}); if (this.music && this.musicAvailable !== false) this.music.play().catch(() => {}); }
 
   private env(g: GainNode, t: number, peak: number, attack: number, decay: number) {
     g.gain.setValueAtTime(0.0001, t);
