@@ -184,11 +184,6 @@ export default function App() {
             {postErr && <div className="err">{postErr}</div>}
             <button className="btn lime" onClick={() => { setSheet('claim'); setClaimErr(''); }}>{code ? 'SEE MY 10% CODE' : 'GET 10% OFF'}</button>
             <button className="btn primary" onClick={() => game.current?.playAgain()}>PLAY AGAIN</button>
-            <div className="links">
-              <button className="link" onClick={challenge} disabled={busy}>CHALLENGE A FRIEND</button>
-              <button className="link" onClick={saveImage}>SAVE IMAGE</button>
-              {video && <button className="link" onClick={saveVideo}>SAVE VIDEO</button>}
-            </div>
           </div>
         )}
         {sheet && (

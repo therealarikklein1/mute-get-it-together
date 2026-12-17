@@ -146,6 +146,7 @@ export class Game {
     this.root.add(this.stack);
     this.scene.add(this.root);
     this.reset();
+    if (this.plate) this.setBottleVisible(false);
     this.setPhase('intro');
     const p = this.introPose(0);
     this.camPos.copy(p.pos); this.camLook.copy(p.look); this.camFov = p.fov;
@@ -214,7 +215,8 @@ export class Game {
     if (this.phase === 'intro') {
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.setPhase('play');
-      this.nextSpawnIn = 0.55;
+      if (this.plate) { this.setBottleVisible(true); this.baseDrop = 0; this.placed[0].mesh.position.y = 0.6; }
+      this.nextSpawnIn = this.plate ? 1.0 : 0.55;
       this.events.onRoundStart?.();
       return;
     }
@@ -229,7 +231,8 @@ export class Game {
     this.reset();
     this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
     this.setPhase('play');
-    this.nextSpawnIn = 0.7;
+    if (this.plate) { this.baseDrop = 0; this.placed[0].mesh.position.y = 0.6; }
+    this.nextSpawnIn = this.plate ? 0.9 : 0.7;
     this.events.onRoundStart?.();
   }
 
@@ -325,7 +328,7 @@ export class Game {
 
     if (this.baseDrop >= 0) {
       this.baseDrop += dt;
-      const k = Math.min(1, this.baseDrop / 0.22);
+      const k = Math.max(0, Math.min(1, (this.baseDrop - 0.45) / 0.22));
       this.placed[0].mesh.position.y = 0.6 * (1 - k * k);
       if (k >= 1) { this.baseDrop = -1; this.placed[0].mesh.position.y = 0; this.audio.impact(0, 0.9); this.shake = 0.6; }
     }
@@ -423,11 +426,21 @@ export class Game {
     this.dof.render(this.renderer, this.scene, cam, cam.position.distanceTo(fp), this.time);
   }
 
-  /** Plate mode: a locked-off shot. The framing never moves. */
-  private updatePlateCamera(_dt: number) {
+  /**
+   * Plate mode: locked-off shot. Title screen shows the whole frame; on Play the
+   * framing eases in once onto the bottle and then holds perfectly still; the
+   * result screen sits the bottle above the buttons.
+   */
+  private updatePlateCamera(dt: number) {
     this.shake = 0;
+    const P = this.plateCam, ph = this.phase;
+    let k = 1, x = 360, y = 640;
+    if (ph === 'play' || ph === 'final') { k = 1.7; x = P.base.x; y = 735; }
+    else if (ph === 'reveal' || ph === 'result') { k = 1.42; x = P.base.x; y = 820; }
+    const a = dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.38);
+    this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
     const size = this.renderer.getSize(new THREE.Vector2());
-    this.setPlateCrop(cropFor(this.plateCam, 1, 360, 640, size.x / size.y));
+    this.setPlateCrop(cropFor(P, this.crop.k, this.crop.x, this.crop.y, size.x / size.y));
   }
   private setPlateCrop(c: Crop) { applyCrop(this.camera, this.plateCam, c); this.plate!.setCrop(c, this.plateCam); }
 
