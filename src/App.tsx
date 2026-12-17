@@ -54,7 +54,7 @@ export default function App() {
       onRoundStart: () => { setHintGone(false); runId.current = api.start().then((r) => r.run_id).catch(() => null); },
       onScore: (v, label) => setScore({ v, label }),
       onVideoReady: (blob, mime) => setVideo({ blob, mime }),
-      onLand: (e) => { setHintGone(true); showCallout(calloutsRef.current, e); },
+      onLand: (e) => { setHintGone(true); showCallout(calloutsRef.current, e, timerRef.current); },
     }, manual);
     game.current = g;
     (window as unknown as { __mute: Game }).__mute = g;
@@ -279,7 +279,7 @@ export default function App() {
  * transform + opacity through the Web Animations API, so it runs on the compositor and never
  * re-renders the UI or touches the WebGL frame.
  */
-function showCallout(host: HTMLDivElement | null, e: LandEvent) {
+function showCallout(host: HTMLDivElement | null, e: LandEvent, timer: HTMLElement | null) {
   if (!host) return;
   const pool = host.children;
   let el = Array.from(pool).find((c) => !(c as HTMLElement).dataset.busy) as HTMLDivElement | undefined;
@@ -297,13 +297,17 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
   const top0 = e.yt - h - 8;
   el.style.left = `${Math.min(W - 6 - w, Math.max(6, cx - w / 2))}px`;
   el.style.top = `${top0}px`;
-  const rise = Math.max(50, top0 - (e.yh - h));
+  // end halfway between the next slice's hover spot and the timer
+  const hostTop = host.getBoundingClientRect().top;
+  const timerBottom = timer ? timer.getBoundingClientRect().bottom - hostTop : 56;
+  const endCenter = (timerBottom + e.yh) / 2;
+  const rise = Math.max(60, top0 - (endCenter - h / 2));
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = fire ? 900 : big ? 820 : 760;
+  const dur = Math.min(1150, (fire ? 760 : big ? 700 : 650) + rise * 0.9);
   const a = el.animate([
     { transform: 'translateY(8px) scale(.7)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' },
     { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.3,0,.3,1)' },
-    { transform: `translateY(${-rise * 0.85}px) scale(1)`, opacity: 1, offset: 0.75, easing: 'ease-in' },
+    { transform: `translateY(${-rise * 0.82}px) scale(1)`, opacity: 1, offset: 0.72, easing: 'ease-out' },
     { transform: `translateY(${-rise}px) scale(.96)`, opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
