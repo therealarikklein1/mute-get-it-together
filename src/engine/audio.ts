@@ -51,11 +51,20 @@ export class AudioEngine {
   private startShower() {
     const ctx = this.ctx!;
     if (this.ambienceUrl) {
-      const el = new Audio(this.ambienceUrl.startsWith('data:') ? blobUrl(this.ambienceUrl, 'audio/mpeg') : this.ambienceUrl);
-      el.loop = true;
-      try { const g = ctx.createGain(); g.gain.value = 0.9; ctx.createMediaElementSource(el).connect(g).connect(this.master); } catch { /* plays directly */ }
-      el.play().catch(() => {});
-      this.ambience = el;
+      // gapless loop of the running-shower recording (decoded, not an <audio> element)
+      const bin = atob(this.ambienceUrl.slice(this.ambienceUrl.indexOf(',') + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(bytes.buffer).then((buf) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06; // skip MP3 encoder padding
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 1.2);
+        src.connect(g).connect(this.master);
+        src.start(0, 0.06);
+      }).catch(() => { /* no ambience */ });
       return;
     }
     const s = ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;

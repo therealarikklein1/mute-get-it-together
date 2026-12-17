@@ -203,7 +203,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     envMap = pm.fromEquirectangular(plate.env).texture;
     pm.dispose();
     scene.environment = envMap;
-    scene.environmentIntensity = 0.9;
+    scene.environmentIntensity = 0.6;
   } else {
   // reflections: a warm little room with a bright window on the right
   const envScene = new THREE.Scene();
@@ -229,7 +229,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
   scene.background = new THREE.Color('#c99a2e');
   }
 
-  const sun = new THREE.DirectionalLight('#fff0d6', 3.6);
+  const sun = new THREE.DirectionalLight('#fff0d6', plate ? 3.0 : 3.6);
   sun.position.copy(sunDir).multiplyScalar(3);
   sun.target.position.set(plate ? 0 : -0.05, plate ? 0.08 : 0.25, plate ? 0 : -0.1);
   sun.castShadow = true;

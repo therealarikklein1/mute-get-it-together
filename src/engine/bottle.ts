@@ -181,7 +181,7 @@ export function makeLabelTexture(renderer: THREE.WebGLRenderer) {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d')!;
-  ctx.fillStyle = '#161616';
+  ctx.fillStyle = '#0c0c0c';
   ctx.fillRect(0, 0, W, H);
   const X = (u: number) => W / 2 + u * PX; // u: arc-length from front centre
   const Y = (y: number) => (LY1 - y) * PX;
@@ -202,8 +202,8 @@ export function makeLabelTexture(renderer: THREE.WebGLRenderer) {
     const shade = clamp(0.55 - 0.6 * nx + 0.5 * ny, 0, 1); // lit from upper-left
     const rim = clamp(0.5 * nx - 0.5 * ny - 0.2, 0, 1);
     const dens = clamp(0.03 + 0.95 * edge + 0.42 * shade * shade * shade + 0.25 * rim, 0, 1);
-    if (rnd() > dens * 0.3) continue;
-    const r = 0.8 + rnd() * 1.3 + edge * 0.5;
+    if (rnd() > dens * 0.15) continue;
+    const r = 1.6 + rnd() * 2.4 + edge * 0.9; // bigger, separated dots so the B reads as dotted on a phone
     ctx.globalAlpha = 0.7 + rnd() * 0.3;
     ctx.beginPath();
     ctx.arc(X(bcx + lx * bs), Y(bcy + ly * bs), r, 0, Math.PI * 2);
@@ -243,7 +243,7 @@ function makeCapTexture() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d')!;
-  ctx.fillStyle = '#141414';
+  ctx.fillStyle = '#0c0c0c';
   ctx.fillRect(0, 0, W, H);
   // thumb notch under the lid line, front centre (u = 0.5)
   const cx = W / 2, lineY = H * (1 - 0.52);
@@ -312,11 +312,11 @@ export function buildBottle(renderer: THREE.WebGLRenderer): BottleKit {
 
   const bodyMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, map: tex, roughness: 0.6, metalness: 0,
-    bumpMap: grain, bumpScale: 0.35, envMapIntensity: 0.85,
+    bumpMap: grain, bumpScale: 0.35, envMapIntensity: 0.45,
   });
   const capMaterial = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, map: capT.tex, roughness: 0.52, metalness: 0,
-    bumpMap: capT.bump, bumpScale: 2.0, envMapIntensity: 0.9,
+    bumpMap: capT.bump, bumpScale: 2.0, envMapIntensity: 0.5,
   });
   const cutMaterial = new THREE.MeshStandardMaterial({ color: 0x0e0e0e, roughness: 0.85, envMapIntensity: 0.5 });
 
