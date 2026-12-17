@@ -290,21 +290,17 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
   el.className = `callout t-${e.tier}`;
   el.textContent = e.text;
   el.dataset.busy = '1';
-  // small "floating heart" style: rises from the edge of the slice that just landed and drifts
-  // up past the stack while fading, so it never sits on a slice or grabs the focus
+  // small label that pops up just above the slice that just landed and rises quickly while fading
   const w = el.offsetWidth, h = el.offsetHeight, W = host.clientWidth;
-  const rightSide = e.x + w * 0.6 <= W - 6;
-  const startX = rightSide ? e.x - w * 0.4 : e.xl - w * 0.6;
-  el.style.left = `${Math.min(W - 6 - w, Math.max(6, startX))}px`;
-  el.style.top = `${e.y - h}px`;
+  const cx = (e.x + e.xl) / 2;
+  el.style.left = `${Math.min(W - 6 - w, Math.max(6, cx - w / 2))}px`;
+  el.style.top = `${e.yt - h - 10}px`;
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const drift = rightSide ? 14 : -14;
-  const dur = fire ? 1300 : big ? 1150 : 1000;
+  const dur = fire ? 750 : big ? 650 : 560;
   const a = el.animate([
-    { transform: 'translate(0, 0) scale(.6)', opacity: 0, easing: 'cubic-bezier(.2,1.4,.4,1)' },
-    { transform: `translate(${drift * 0.25}px, -14px) scale(1)`, opacity: 1, offset: 0.18, easing: 'ease-in-out' },
-    { transform: `translate(${-drift * 0.15}px, -40px) scale(1)`, opacity: 0.9, offset: 0.6, easing: 'ease-in' },
-    { transform: `translate(${drift}px, -70px) scale(.92)`, opacity: 0 },
+    { transform: 'translateY(8px) scale(.7)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' },
+    { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.4,0,.6,1)' },
+    { transform: 'translateY(-34px) scale(.95)', opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }

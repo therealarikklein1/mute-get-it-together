@@ -56,7 +56,7 @@ export interface GameEvents {
   onLand?(e: LandEvent): void;
 }
 
-export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; /** right edge of the slice */ x: number; /** left edge */ xl: number; y: number }
+export interface LandEvent { text: string; tier: 'perfect' | 'clean' | 'close' | 'off' | 'bad' | 'fire'; streak: number; /** right edge of the slice */ x: number; /** left edge */ xl: number; y: number; /** top of the slice */ yt: number }
 
 function landCallout(d: number, streak: number): { text: string; tier: LandEvent['tier'] } {
   if (streak >= 7) return { text: `GETTING IT TOGETHER ×${streak}`, tier: 'fire' };
@@ -357,7 +357,8 @@ export class Game {
       const pl = this.root.localToWorld(this.tmpV.set(a.x - r, ym, 0)).project(this.camera);
       const xl = (pl.x + 1) / 2 * W;
       const c = landCallout(Math.abs(a.x), this.streak);
-      this.events.onLand({ ...c, streak: this.streak, x: xr, y, xl });
+      const pt = this.root.localToWorld(this.tmpV.set(a.x, a.def.y1, 0)).project(this.camera);
+      this.events.onLand({ ...c, streak: this.streak, x: xr, y, xl, yt: (1 - pt.y) / 2 * H });
     }
     if (navigator.vibrate) navigator.vibrate(a.def.isCap ? [18, 40, 12] : perfect ? [8, 24, 8] : 10);
     this.shake = a.def.isCap ? 1.4 : 1;
