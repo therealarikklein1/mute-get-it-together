@@ -249,9 +249,16 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
   const sc = sun.shadow.camera;
   const ext = plate ? 0.32 : 0.75;
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1.5; sc.far = 5;
-  sun.shadow.bias = plate ? -0.0006 : -0.0002; sun.shadow.normalBias = 0.0012; sun.shadow.radius = plate ? 14 : 4; sun.shadow.blurSamples = 20;
+  sun.shadow.bias = plate ? -0.0006 : -0.0002; sun.shadow.normalBias = 0.0012; sun.shadow.radius = plate ? 9 : 4; sun.shadow.blurSamples = 20;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight('#fff3dc', '#5b4a2a', 0.55));
+  if (plate) {
+    // room colour: warm yellow from the wall above/behind, cobalt bounce from the wet tiles below
+    scene.add(new THREE.HemisphereLight('#f5c04a', '#1e3fb0', 0.32));
+    // warm rim from the sun side (right, slightly behind the bottle), no shadows
+    const rim = new THREE.DirectionalLight('#ffd49a', 2.6);
+    rim.position.set(0.995, 0.3, -0.102).multiplyScalar(3);
+    scene.add(rim);
+  } else scene.add(new THREE.HemisphereLight('#fff3dc', '#5b4a2a', 0.55));
 
   if (plate) {
     // soft contact shadow under the stack's base
@@ -264,7 +271,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     scene.add(contact);
     contactObj = contact;
     // invisible catchers: they only show the bottle's shadow on the real ledge and wall
-    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#2a1a08'), opacity: 0.5 });
+    const shadowMat = new THREE.ShadowMaterial({ color: new THREE.Color('#1e1205'), opacity: 0.72 });
     const top = new THREE.Mesh(new THREE.PlaneGeometry(1.2, LF - WZ), shadowMat);
     top.rotation.x = -Math.PI / 2; top.position.set(0, 0.0005, (LF + WZ) / 2); top.receiveShadow = true;
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), shadowMat);

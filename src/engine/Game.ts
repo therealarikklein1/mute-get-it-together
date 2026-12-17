@@ -9,11 +9,12 @@ import { AudioEngine } from './audio';
 import { mulberry32, clamp, lerp, easeInOut, easeOut } from './rng';
 
 /** Bottle units → metres. A 300 mL bottle ≈ 7 cm wide. */
-export const S = 0.046; // a bit larger than a 300 mL travel size, in proportion with the soap and plant
+export const S = 0.05; // a bit larger than a 300 mL travel size, in proportion with the soap and plant
 const HOVER = 0.62;
 const AMP = 1.3;
 const GRAV = 38;
 const PERFECT = 0.05;
+const BOTTLE_FWD = 0.04; // metres toward the camera from the calibrated spot
 
 export type Phase = 'loading' | 'intro' | 'play' | 'final' | 'reveal' | 'result';
 
@@ -136,6 +137,13 @@ export class Game {
       this.plateCam = INTRO_CAM;
       // slices slide along the screen's horizontal axis, label facing the lens
       this.root.rotation.y = -INTRO_CAM.yaw;
+      // stand the bottle a little forward, toward the middle of the blue ledge
+      this.root.position.set(-0.515 * BOTTLE_FWD, 0, 0.857 * BOTTLE_FWD);
+      if (this.env.contact) { this.env.contact.position.x += this.root.position.x; this.env.contact.position.z += this.root.position.z; }
+      this.env.sun.target.position.copy(this.root.position).setY(0.08);
+      // framing follows where the bottle really lands in the footage
+      const b = projectToPlate(INTRO_CAM, this.root.position), t = projectToPlate(INTRO_CAM, this.root.position.clone().setY(BOTTLE_H * S));
+      INTRO_CAM.base = b; INTRO_CAM.top = t;
       this.dofOn = false;
       this.audio.ambienceUrl = showerUrl;
       this.root.add(makeWetReflection());
@@ -461,7 +469,7 @@ export class Game {
     const add = (def: SliceDef, x: number, y0: number) => {
       if (n >= 20) return;
       const h = def.y1 - def.y0;
-      A[n].set(x * S * Math.cos(this.root.rotation.y), (y0 + h) * S, def.rTop * S, -x * S * Math.sin(this.root.rotation.y));
+      A[n].set(this.root.position.x + x * S * Math.cos(this.root.rotation.y), (y0 + h) * S, def.rTop * S, this.root.position.z - x * S * Math.sin(this.root.rotation.y));
       B[n].set(y0 * S, def.rBottom * S, 0, 0);
       n++;
     };
@@ -501,8 +509,8 @@ export class Game {
     this.shake = 0;
     const P = this.plateCam, ph = this.phase;
     let k = 1, x = 360, y = 640;
-    if (ph === 'play' || ph === 'final') { k = 1.45; x = P.base.x; y = 700; }
-    else if (ph === 'reveal' || ph === 'result') { k = 1.45; x = P.base.x; y = 700; }
+    if (ph === 'play' || ph === 'final') { k = 1.22; x = P.base.x; y = (P.base.y + P.top.y) / 2 - 20; }
+    else if (ph === 'reveal' || ph === 'result') { k = 1.45; x = P.base.x; y = (P.base.y + P.top.y) / 2 - 20; }
     const a = dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.38);
     this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
     const size = this.renderer.getSize(new THREE.Vector2());
@@ -645,4 +653,14 @@ function makeWetReflection() {
   m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, 1.6 - 0.2);
   m.renderOrder = -1;
   return m;
+}
+
+/** Plate pixel of a world point for a solved plate camera (no crop). */
+function projectToPlate(p: PlateCam, w: THREE.Vector3) {
+  const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+  const right = new THREE.Vector3(Math.cos(p.yaw), 0, Math.sin(p.yaw));
+  const C = fwd.clone().multiplyScalar(-p.dist).add(new THREE.Vector3(0, p.height, 0));
+  const d = w.clone().sub(C);
+  const z = d.dot(fwd);
+  return { x: p.cx + (p.f * d.dot(right)) / z, y: p.cy - (p.f * d.y) / z };
 }
