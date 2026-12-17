@@ -64,7 +64,7 @@ function landCallout(d: number, streak: number): { text: string; tier: LandEvent
   if (streak >= 3) return { text: `ON FIRE ×${streak}`, tier: 'fire' };
   if (streak >= 1) return { text: 'PERFECT', tier: 'perfect' };
   if (d <= 0.18) return { text: 'CLEAN', tier: 'clean' };
-  if (d <= 0.4) return { text: 'CLOSE', tier: 'close' };
+  if (d <= 0.4) return { text: 'NEARLY', tier: 'close' };
   if (d <= 0.75) return { text: 'OOPS', tier: 'off' };
   return { text: 'BRO…', tier: 'bad' };
 }

@@ -188,10 +188,15 @@ export default function App() {
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
             <div className="scoreCard" ref={scoreRef}>
-              <div className="kicker">YOUR BOTTLE IS</div>
-              <div className="pct"><CountUp to={score.v} /><span>%</span></div>
-              <div className="lbl">{score.label.replace(/\.$/, '')}</div>
-              <div className="stime">IN {fmtTime(timeMs)}</div>
+              <div className="col">
+                <div className="pct"><CountUp to={score.v} /><span>%</span></div>
+                <div className="cap">TOGETHER</div>
+              </div>
+              <div className="sep" />
+              <div className="col">
+                <div className="stime">{fmtTime(timeMs)}</div>
+                <div className="cap">TIME</div>
+              </div>
             </div>
           </>
         )}
@@ -292,11 +297,11 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent) {
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
   const dur = fire ? 1000 : big ? 800 : 650;
   const a = el.animate([
-    { transform: `translate(-50%, 0) translateY(-6px) scale(${big ? 0.7 : 0.9})`, opacity: 0 },
+    { transform: `translate(-50%, 0) translateY(-6px) scale(${big ? 0.7 : 0.9})`, opacity: 0, easing: 'cubic-bezier(.2,1.4,.4,1)' },
     { transform: `translate(-50%, 0) translateY(0) scale(${fire ? 1.1 : big ? 1.05 : 1})`, opacity: 1, offset: 0.16 },
-    { transform: 'translate(-50%, 0) translateY(0) scale(1)', opacity: 1, offset: 0.72 },
+    { transform: 'translate(-50%, 0) translateY(0) scale(1)', opacity: 1, offset: 0.72, easing: 'ease-in' },
     { transform: 'translate(-50%, 0) translateY(-4px) scale(.98)', opacity: 0 },
-  ], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }
 
