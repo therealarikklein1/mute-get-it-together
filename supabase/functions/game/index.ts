@@ -15,7 +15,7 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const PIECES = 17; // player-placed pieces (16 body slices + cap)
+const PIECES = [12, 17]; // player-placed pieces: 11 body slices + cap (17 = older 16-slice build, still accepted)
 const AMP = 1.46;
 
 // Must match scoreFromOffsets() in the game.
@@ -62,10 +62,10 @@ Deno.serve(async (req) => {
         const name = cleanName(body.nickname);
         if (!name) return json({ error: "bad_name" }, 400);
         const offs = body.offsets;
-        if (!Array.isArray(offs) || offs.length !== PIECES || !offs.every((x) => typeof x === "number" && isFinite(x) && Math.abs(x) <= AMP))
+        if (!Array.isArray(offs) || !PIECES.includes(offs.length) || !offs.every((x) => typeof x === "number" && isFinite(x) && Math.abs(x) <= AMP))
           return json({ error: "bad_offsets" }, 400);
         const timeMs = Math.round(Number(body.time_ms));
-        if (!(timeMs >= 6000 && timeMs <= 600000)) return json({ error: "bad_time" }, 400);
+        if (!(timeMs >= 3500 && timeMs <= 600000)) return json({ error: "bad_time" }, 400);
 
         const { data: run } = await db.from("runs").select("id, started_at, submitted").eq("id", runId).maybeSingle();
         if (!run) return json({ error: "no_run" }, 400);

@@ -17,7 +17,7 @@ const RB = 0.14; // bottom fillet radius
 const YS = 3.45; // shoulder start
 const RN = 0.62; // shoulder top radius
 export const CAP_R = 0.585;
-export const BODY_SLICES = 17; // + cap = 18 pieces, base pre-placed → 17 player drops
+export const BODY_SLICES = 12; // + cap = 13 pieces, base pre-placed → 12 player drops (~15-18s round)
 const SEG = 96;
 
 // Label space: an arc of 120° on the front, y from LY0 to LY1.
