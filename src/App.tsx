@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Game, Phase } from './engine/Game';
 import { composeCard, canvasToBlob, shareFile, shareLink, copyText, platformDownloads } from './engine/share';
 import { api, ApiError, Row, fmtTime, store } from './engine/api';
+import logoUrl from './assets/mute-logo.png';
 
 const inFrame = window.top !== window.self;
 // Public link used on the share card and in "Challenge a friend".
@@ -138,7 +139,7 @@ export default function App() {
       <div className="overlay">
         {showTitle && (
           <div className="titleCard">
-            <div className="brand">MUTE</div>
+            <img className="logo" src={logoUrl} alt="mute." />
             <div className="lbl">GET IT TOGETHER</div>
           </div>
         )}
