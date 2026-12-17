@@ -220,7 +220,7 @@ export default function App() {
         {toast && <div className="toast">{toast}</div>}
       </div>
       {phase === 'play' && (
-        <button className="restart" aria-label="Start over" onPointerDown={(e) => { e.stopPropagation(); game.current?.playAgain(); }}>
+        <button className="restart" aria-label="Back to start" onPointerDown={(e) => { e.stopPropagation(); game.current?.toHome(); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
         </button>
       )}

@@ -225,6 +225,16 @@ export class Game {
     }
   }
 
+  /** Abandon the round and go back to the title screen (empty ledge, Play card). */
+  toHome() {
+    this.stopRecording(false);
+    this.reset();
+    if (this.plate) this.setBottleVisible(false);
+    this.nextSpawnIn = -1;
+    this.baseDrop = -1;
+    this.setPhase('intro');
+  }
+
   playAgain() {
     this.stopRecording(false);
     this.reset();
