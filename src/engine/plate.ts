@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import introVideoUrl from '../assets/shower.mp4';
-import gamePlateUrl from '../assets/game-plate.jpg';
 import envUrl from '../assets/plate-env.jpg';
 
 /*
@@ -27,8 +26,8 @@ export const GAME_CAM: PlateCam = {
   height: 0.07, dist: 0.62, wallZ: -0.163, ledgeFront: 0.094,
   base: { x: 360, y: 804 }, top: { x: 360, y: 372 },
 };
-// from the right of the game shot, above, a little in front (matches the plant shadows)
-export const SUN_DIR_PLATE = new THREE.Vector3(0.146, 0.5, 0.794).normalize();
+// sun from the right of the shot, above (matches the leaf shadows on the wall)
+export const SUN_DIR_PLATE = new THREE.Vector3(0.62, 0.52, 0.58).normalize();
 
 const vh = (p: PlateCam) => 2 * Math.max(p.cy, p.H - p.cy);
 export interface Crop { x: number; y: number; w: number; h: number }
@@ -114,51 +113,27 @@ export async function loadPlates(flyUrl?: string): Promise<Plates> {
     try { fly = makeVideo(flyUrl, false); await ready(fly); flyTex = videoTex(fly); } catch { fly = null; }
   }
   const loader = new THREE.TextureLoader();
-  const gameTex = await loader.loadAsync(gamePlateUrl);
-  gameTex.colorSpace = THREE.SRGBColorSpace;
   const env = await loader.loadAsync(envUrl);
   env.colorSpace = THREE.SRGBColorSpace;
 
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { tA: { value: introTex }, tB: { value: gameTex }, uMix: { value: 0 }, uvA: { value: new THREE.Vector4(0, 0, 1, 1) }, uvB: { value: new THREE.Vector4(0, 0, 1, 1) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D tA; uniform sampler2D tB; uniform float uMix; uniform vec4 uvA; uniform vec4 uvB; varying vec2 vUv;
-      void main(){
-        vec4 a = texture2D(tA, uvA.xy + vUv * uvA.zw);
-        vec4 b = texture2D(tB, uvB.xy + vUv * uvB.zw);
-        gl_FragColor = mix(a, b, uMix);
-        #include <colorspace_fragment>
-      }`,
-    depthTest: false, depthWrite: false, toneMapped: false,
-  });
+  // plain textured quad: keeps the footage's colours exactly (no tone mapping)
+  const mat = new THREE.MeshBasicMaterial({ map: introTex, toneMapped: false, depthTest: false, depthWrite: false });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
   quad.frustumCulled = false;
   const scene = new THREE.Scene(); scene.add(quad);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const u = mat.uniforms;
   const rect = (c: Crop, p: PlateCam) => new THREE.Vector4(c.x / p.W, 1 - (c.y + c.h) / p.H, c.w / p.W, c.h / p.H);
 
   const api: Plates = {
-    scene, camera, env, hasFly: !!fly, stage: 'intro',
-    setStage(s) {
-      api.stage = s;
-      if (s === 'intro') { u.tA.value = introTex; u.uMix.value = 0; intro.play().catch(() => {}); }
-      if (s === 'fly') {
-        if (fly && flyTex) { u.tA.value = flyTex; u.uMix.value = 0; fly.currentTime = 0; fly.play().catch(() => {}); }
-      }
-      if (s === 'game') { u.uMix.value = 1; intro.pause(); }
-    },
+    scene, camera, env, hasFly: false, stage: 'intro',
+    setStage(st) { api.stage = st; },
     setCrop(c, p) {
-      const r = rect(c, p);
-      // the game still uses the same crop when blending; the drone video is full-frame like the plates
-      u.uvA.value.copy(r); u.uvB.value.copy(r);
+      introTex.repeat.set(c.w / p.W, c.h / p.H);
+      introTex.offset.set(c.x / p.W, 1 - (c.y + c.h) / p.H);
     },
-    flyProgress() {
-      if (!fly) return 1;
-      return fly.duration ? Math.min(1, fly.currentTime / Math.max(0.1, fly.duration - 0.05)) : 0;
-    },
-    setMix(m) { u.uMix.value = m; },
-    play() { if (api.stage === 'intro' && intro.paused) intro.play().catch(() => {}); if (api.stage === 'fly' && fly?.paused) fly.play().catch(() => {}); },
+    flyProgress() { return 1; },
+    setMix() { /* single shot */ },
+    play() { if (intro.paused) intro.play().catch(() => {}); },
   };
   return api;
 }

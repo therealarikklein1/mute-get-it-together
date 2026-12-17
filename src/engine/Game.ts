@@ -3,11 +3,10 @@ import { buildBottle, BottleKit, SliceDef, BODY_H, BOTTLE_H } from './bottle';
 import type { Environment } from './environment';
 import { buildBathroom, wetten, rainColliders } from './bathroom';
 import { createDof, Dof } from './post';
-import { loadPlates, Plates, INTRO_CAM, GAME_CAM, PlateCam, SUN_DIR_PLATE, setupPlateCamera, applyCrop, cropFor, Crop } from './plate';
-import flyVideoUrl from '../assets/fly.mp4';
+import { loadPlates, Plates, INTRO_CAM, PlateCam, SUN_DIR_PLATE, setupPlateCamera, applyCrop, cropFor, Crop } from './plate';
 import showerUrl from '../assets/shower.mp3';
 import { AudioEngine } from './audio';
-import { mulberry32, clamp, lerp, easeInOut, easeOut, smooth as smoothstep } from './rng';
+import { mulberry32, clamp, lerp, easeInOut, easeOut } from './rng';
 
 /** Bottle units → metres. A 300 mL bottle ≈ 7 cm wide. */
 export const S = 0.035;
@@ -125,12 +124,12 @@ export class Game {
   async init() {
     try { await (document as Document & { fonts: FontFaceSet }).fonts.load('500 100px Inter'); await document.fonts.load('400 100px Inter'); } catch { /* system fallback */ }
     try {
-      this.plate = await loadPlates(flyVideoUrl && flyVideoUrl.length > 64 ? flyVideoUrl : undefined);
-      this.env = buildBathroom(this.scene, this.renderer, this.quality, { env: this.plate.env, sunDir: SUN_DIR_PLATE, wallZ: GAME_CAM.wallZ, ledgeFront: GAME_CAM.ledgeFront });
+      this.plate = await loadPlates();
+      this.env = buildBathroom(this.scene, this.renderer, this.quality, { env: this.plate.env, sunDir: SUN_DIR_PLATE, wallZ: INTRO_CAM.wallZ, ledgeFront: INTRO_CAM.ledgeFront });
       setupPlateCamera(this.camera, INTRO_CAM);
       this.plateCam = INTRO_CAM;
       // slices slide along the screen's horizontal axis, label facing the lens
-      this.root.rotation.y = -GAME_CAM.yaw;
+      this.root.rotation.y = -INTRO_CAM.yaw;
       this.dofOn = false;
       this.audio.ambienceUrl = showerUrl;
       this.mirror.scale.y = -1;
@@ -147,7 +146,6 @@ export class Game {
     this.root.add(this.stack);
     this.scene.add(this.root);
     this.reset();
-    this.setBottleVisible(!this.plate);
     this.setPhase('intro');
     const p = this.introPose(0);
     this.camPos.copy(p.pos); this.camLook.copy(p.look); this.camFov = p.fov;
@@ -216,11 +214,7 @@ export class Game {
     if (this.phase === 'intro') {
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.setPhase('play');
-      if (this.plate) {
-        this.flying = true;
-        this.plate.setStage('fly');
-        this.nextSpawnIn = -1;
-      } else this.nextSpawnIn = 0.55;
+      this.nextSpawnIn = 0.55;
       this.events.onRoundStart?.();
       return;
     }
@@ -329,20 +323,6 @@ export class Game {
     if (this.phase === 'reveal' || this.phase === 'result') this.revealT += dt;
     this.env.update(this.time, dt);
 
-    if (this.phase === 'play' && this.flying && this.plate) {
-      const p = this.plate.hasFly ? this.plate.flyProgress() : Math.min(1, this.phaseT / 1.3);
-      if (!this.plate.hasFly) this.plate.setMix(smoothstep(p));
-      if (p >= 1 && this.phaseT > 0.3) {
-        this.flying = false;
-        this.plate.setStage('game');
-        this.plateCam = GAME_CAM;
-        setupPlateCamera(this.camera, GAME_CAM);
-        this.crop = { k: 1, x: 360, y: 640 };
-        this.setBottleVisible(true);
-        this.baseDrop = 0;
-        this.nextSpawnIn = 0.5;
-      }
-    }
     if (this.baseDrop >= 0) {
       this.baseDrop += dt;
       const k = Math.min(1, this.baseDrop / 0.22);
@@ -443,32 +423,11 @@ export class Game {
     this.dof.render(this.renderer, this.scene, cam, cam.position.distanceTo(fp), this.time);
   }
 
-  /** Plate mode: the camera is fixed; framing is a crop of the footage (zoom + pan). */
-  private updatePlateCamera(dt: number) {
-    const ph = this.phase, t = this.time, P = this.plateCam;
-    const progress = (this.placed.length - 1) / (this.kit.slices.length - 1);
-    let k = 1, x = 360, y = 640, sway = 0;
-    if (ph === 'intro' || ph === 'loading') { k = 1.03; sway = 1; }
-    else if (this.flying) { k = 1; }
-    else if (ph === 'play' || ph === 'final') { k = 1.3; x = P.base.x; y = lerp(680, 560, progress); }
-    if (ph === 'intro' || ph === 'loading' || ph === 'play' || ph === 'final') {
-      const a = this.flying ? 1 : 1 - Math.exp(-dt / 0.45);
-      this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
-      this.cropFrom = { ...this.crop };
-    } else {
-      // reveal: slow push-in on the finished bottle, then hold with a breathing drift
-      const u = easeInOut(Math.min(1, this.revealT / 9));
-      this.crop.k = lerp(this.cropFrom.k, 1.12, u);
-      this.crop.x = lerp(this.cropFrom.x, P.base.x, u);
-      // bottle sits between the score (top) and the buttons (bottom)
-      this.crop.y = lerp(this.cropFrom.y, (P.base.y + P.top.y) / 2 + 70, u);
-      sway = 1;
-    }
-    let cx = this.crop.x, cy = this.crop.y;
-    if (sway) { cx += (Math.sin(t * 0.83) * 0.6 + Math.sin(t * 2.1 + 1) * 0.25) * 5; cy += (Math.sin(t * 0.71 + 2) * 0.6 + Math.sin(t * 1.9) * 0.2) * 4; }
-    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt / 0.2); cy -= Math.sin((1 - this.shake) * Math.PI) * this.shake * 3; }
+  /** Plate mode: a locked-off shot. The framing never moves. */
+  private updatePlateCamera(_dt: number) {
+    this.shake = 0;
     const size = this.renderer.getSize(new THREE.Vector2());
-    this.setPlateCrop(cropFor(P, this.crop.k, cx, cy, size.x / size.y));
+    this.setPlateCrop(cropFor(this.plateCam, 1, 360, 640, size.x / size.y));
   }
   private setPlateCrop(c: Crop) { applyCrop(this.camera, this.plateCam, c); this.plate!.setCrop(c, this.plateCam); }
 
