@@ -259,7 +259,7 @@ export function buildBathroom(scene: THREE.Scene, renderer: THREE.WebGLRenderer,
     const gr = cc.ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.6)'); gr.addColorStop(0.62, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     cc.ctx.fillStyle = gr; cc.ctx.fillRect(0, 0, 128, 128);
-    const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.085), new THREE.MeshBasicMaterial({ map: toTex(cc.c), transparent: true, depthWrite: false }));
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.112), new THREE.MeshBasicMaterial({ map: toTex(cc.c), transparent: true, depthWrite: false }));
     contact.rotation.x = -Math.PI / 2; contact.position.set(0.004, 0.0008, -0.004);
     scene.add(contact);
     contactObj = contact;

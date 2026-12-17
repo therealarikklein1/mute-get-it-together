@@ -9,9 +9,9 @@ import { AudioEngine } from './audio';
 import { mulberry32, clamp, lerp, easeInOut, easeOut } from './rng';
 
 /** Bottle units → metres. A 300 mL bottle ≈ 7 cm wide. */
-export const S = 0.035;
+export const S = 0.046; // a bit larger than a 300 mL travel size, in proportion with the soap and plant
 const HOVER = 0.62;
-const AMP = 1.45;
+const AMP = 1.3;
 const GRAV = 38;
 const PERFECT = 0.05;
 
@@ -231,9 +231,10 @@ export class Game {
     if (this.phase === 'intro') {
       this.fromPose = { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camFov };
       this.setPhase('play');
-      this.takeApartT = 0;
-      this.audio.whoosh();
-      this.nextSpawnIn = 1.05;
+      // the showcase bottle steps aside; the round starts from the base dropping in, as before
+      this.showcase.visible = false;
+      this.baseDrop = 0; this.placed[0].mesh.position.y = 0.6;
+      this.nextSpawnIn = 1.0;
       this.events.onRoundStart?.();
       return;
     }
@@ -500,8 +501,8 @@ export class Game {
     this.shake = 0;
     const P = this.plateCam, ph = this.phase;
     let k = 1, x = 360, y = 640;
-    if (ph === 'play' || ph === 'final') { k = 1.7; x = P.base.x; y = 735; }
-    else if (ph === 'reveal' || ph === 'result') { k = 1.7; x = P.base.x; y = 735; }
+    if (ph === 'play' || ph === 'final') { k = 1.45; x = P.base.x; y = 700; }
+    else if (ph === 'reveal' || ph === 'result') { k = 1.45; x = P.base.x; y = 700; }
     const a = dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.38);
     this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
     const size = this.renderer.getSize(new THREE.Vector2());

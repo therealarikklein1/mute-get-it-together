@@ -19,7 +19,7 @@ export interface PlateCam {
 export const INTRO_CAM: PlateCam = {
   W: 720, H: 1280, f: 1397, cx: 360, cy: 396, yaw: THREE.MathUtils.degToRad(31),
   height: 0.29, dist: 0.77, wallZ: -0.095, ledgeFront: 0.12,
-  base: { x: 360, y: 922 }, top: { x: 360, y: 617 },
+  base: { x: 360, y: 922 }, top: { x: 360, y: 486 },
 };
 export const GAME_CAM: PlateCam = {
   W: 720, H: 1280, f: 1595.3, cx: 359.6, cy: 624.4, yaw: THREE.MathUtils.degToRad(57.8),
