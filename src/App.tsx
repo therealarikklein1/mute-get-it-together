@@ -303,12 +303,16 @@ function showCallout(host: HTMLDivElement | null, e: LandEvent, timer: HTMLEleme
   const endCenter = (timerBottom + e.yh) / 2;
   const rise = Math.max(60, top0 - (endCenter - h / 2));
   const fire = e.tier === 'fire', big = fire || e.tier === 'perfect';
-  const dur = Math.min(1150, (fire ? 760 : big ? 700 : 650) + rise * 0.9);
+  const dur = Math.min(1250, (fire ? 820 : big ? 780 : 740) + rise * 0.9);
+  // one continuous rise from the slice to the end point; on the way: fade in → grow a little →
+  // settle back → fade away
+  const Y = (f: number) => `translateY(${(-rise * f).toFixed(1)}px)`;
   const a = el.animate([
-    { transform: 'translateY(8px) scale(.7)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' },
-    { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.3,0,.3,1)' },
-    { transform: `translateY(${-rise * 0.82}px) scale(1)`, opacity: 1, offset: 0.72, easing: 'ease-out' },
-    { transform: `translateY(${-rise}px) scale(.96)`, opacity: 0 },
+    { transform: `${Y(0)} scale(.9)`, opacity: 0 },
+    { transform: `${Y(0.2)} scale(1)`, opacity: 1, offset: 0.16 },
+    { transform: `${Y(0.5)} scale(1.16)`, opacity: 1, offset: 0.42 },
+    { transform: `${Y(0.74)} scale(1)`, opacity: 1, offset: 0.66 },
+    { transform: `${Y(1)} scale(1)`, opacity: 0 },
   ], { duration: dur, easing: 'linear', fill: 'forwards' });
   a.onfinish = a.oncancel = () => { delete el!.dataset.busy; };
 }
