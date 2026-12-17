@@ -512,12 +512,30 @@ export class Game {
     const P = this.plateCam, ph = this.phase;
     let k = 1, x = 360, y = 640;
     if (ph === 'play' || ph === 'final') { k = 1.22; x = P.base.x; y = (P.base.y + P.top.y) / 2 - 20; }
-    else if (ph === 'reveal' || ph === 'result') { k = 1.45; x = P.base.x; y = (P.base.y + P.top.y) / 2 - 20; }
+    const size = this.renderer.getSize(new THREE.Vector2());
+    if (ph === 'reveal' || ph === 'result') {
+      // fit the whole bottle in the gap between the score card and the buttons
+      const Hs = size.y, aspect = size.x / size.y;
+      const top = this.resultBand ? this.resultBand.top : Hs * 0.36;
+      const bot = this.resultBand ? this.resultBand.bottom : Hs - 96;
+      const margin = 16, band = Math.max(40, bot - top - margin * 2);
+      const bh = (P.base.y - P.top.y) * 1.06; // a little extra for the bottom rim
+      // plate px visible vertically at zoom k (height- or width-limited, like cropFor)
+      const visH = (kk: number) => Math.min(P.H / kk, (P.W / kk) / aspect);
+      const kFit = visH(1) * band / (bh * Hs); // zoom at which the bottle exactly fills the band
+      k = Math.min(1.45, Math.max(1, kFit));
+      const s = Hs / visH(k); // screen px per plate px
+      const mid = (P.base.y + P.top.y) / 2 + (bh / 1.06) * 0.03;
+      y = mid - ((top + bot) / 2) / s + visH(k) / 2;
+      x = P.base.x;
+    }
     const a = dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.38);
     this.crop.k = lerp(this.crop.k, k, a); this.crop.x = lerp(this.crop.x, x, a); this.crop.y = lerp(this.crop.y, y, a);
-    const size = this.renderer.getSize(new THREE.Vector2());
     this.setPlateCrop(cropFor(P, this.crop.k, this.crop.x, this.crop.y, size.x / size.y));
   }
+  /** Screen space (CSS px from the top of the canvas) left free between the score card and the buttons. */
+  resultBand: { top: number; bottom: number } | null = null;
+  setResultBand(top: number, bottom: number) { this.resultBand = { top, bottom }; }
   private setPlateCrop(c: Crop) { applyCrop(this.camera, this.plateCam, c); this.plate!.setCrop(c, this.plateCam); }
 
   private updateCamera(dt: number) {

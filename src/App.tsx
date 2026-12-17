@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Game, Phase } from './engine/Game';
 import { composeCard, canvasToBlob, shareFile, shareLink, copyText, platformDownloads } from './engine/share';
 import { api, ApiError, Row, fmtTime, store } from './engine/api';
@@ -16,6 +16,8 @@ type Sheet = null | 'board' | 'claim';
 export default function App() {
   const mount = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
+  const scoreRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const runId = useRef<Promise<string | null> | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [score, setScore] = useState<{ v: number; label: string } | null>(null);
@@ -133,6 +135,25 @@ export default function App() {
   const toggleSound = (e: React.PointerEvent) => { e.stopPropagation(); const on = !sound; setSound(on); game.current?.audio.setEnabled(on); };
 
   const showTitle = phase === 'intro' || phase === 'loading';
+  // tell the engine how much room the bottle has between the score card and the buttons
+  useLayoutEffect(() => {
+    if (phase !== 'reveal' && phase !== 'result') return;
+    const measure = () => {
+      const sc = scoreRef.current, m = mount.current;
+      if (!sc || !m) return;
+      const par = sc.offsetParent as HTMLElement | null;
+      const off = par ? par.getBoundingClientRect().top - m.getBoundingClientRect().top : 0;
+      const parH = par ? par.clientHeight : m.clientHeight;
+      const top = off + sc.offsetTop + sc.offsetHeight;
+      const en = endRef.current;
+      const bottom = off + (en ? en.offsetTop : parH - 92);
+      game.current?.setResultBand(top, bottom);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [phase, score]);
+
   return (
     <>
       <div className="stage" ref={mount} onPointerDown={(e) => { if (phase === 'intro' || phase === 'play') tap(e); }} />
@@ -154,7 +175,7 @@ export default function App() {
         {(phase === 'play' || phase === 'final') && <div className="timer">{fmtTime(phase === 'final' ? timeMs : clock)}</div>}
         {score && (phase === 'reveal' || phase === 'result') && (
           <>
-            <div className="scoreCard">
+            <div className="scoreCard" ref={scoreRef}>
               <div className="kicker">YOUR BOTTLE IS</div>
               <div className="pct"><CountUp to={score.v} /><span>%</span></div>
               <div className="lbl">{score.label.replace(/\.$/, '')}</div>
@@ -163,7 +184,7 @@ export default function App() {
           </>
         )}
         {phase === 'result' && !sheet && (
-          <div className="endCard" onPointerDown={stop}>
+          <div className="endCard" ref={endRef} onPointerDown={stop}>
             <button className="btn lime" onClick={() => { setSheet('claim'); setClaimErr(''); }}>{code ? 'SEE MY 10% CODE' : 'GET 10% OFF'}</button>
             <button className="replay" aria-label="Play again" onClick={() => game.current?.playAgain()}>
               <svg viewBox="0 0 24 24" fill="none" stroke="#0b0b0b" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
